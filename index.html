@@ -1,0 +1,3652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Kairoa — Low-Poly 3D Volcano &amp; Lagoon Island</title>
+  <style>
+    :root {
+      --glass-bg: rgba(14, 20, 32, 0.56);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --glass-highlight: rgba(255, 255, 255, 0.24);
+      --text-primary: rgba(255, 255, 255, 0.95);
+      --text-muted: rgba(255, 255, 255, 0.68);
+      --accent-day: #4fd1ff;
+      --accent-sunset: #ff9452;
+      --accent-night: #8ab4ff;
+      --accent-erupt: #ff512f;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0d1b2a;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text-primary);
+      touch-action: none;
+      overscroll-behavior: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    /* Title badge (top-left) */
+    .title-badge {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      left: max(14px, env(safe-area-inset-left));
+      z-index: 20;
+      padding: 10px 15px;
+      border-radius: 16px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .title-badge h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      line-height: 1.15;
+    }
+
+    .title-badge p {
+      margin: 3px 0 0;
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+
+    /* Top-right Eye (Hide UI) button */
+    .ui-toggle-btn {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      right: max(14px, env(safe-area-inset-right));
+      z-index: 30;
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+      touch-action: manipulation;
+      transition: background 0.2s ease, opacity 0.3s ease, transform 0.16s ease;
+    }
+
+    .ui-toggle-btn:active {
+      transform: scale(0.93);
+    }
+
+    /* Floating Bottom Glassmorphic HUD */
+    .hud-dock {
+      position: fixed;
+      left: 50%;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px;
+      border-radius: 22px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      -webkit-backdrop-filter: blur(20px);
+      backdrop-filter: blur(20px);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.36);
+      max-width: calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
+      touch-action: manipulation;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .hud-segment {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .hud-divider {
+      width: 1px;
+      height: 26px;
+      background: rgba(255, 255, 255, 0.16);
+      flex-shrink: 0;
+    }
+
+    .hud-btn {
+      appearance: none;
+      -webkit-appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      min-height: 44px;
+      padding: 0 13px;
+      border-radius: 14px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      touch-action: manipulation;
+      transition: background 0.22s ease, color 0.22s ease, border-color 0.22s ease, transform 0.15s ease, box-shadow 0.22s ease;
+    }
+
+    .hud-btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.95);
+    }
+
+    .hud-btn.active {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.18);
+      border-color: var(--glass-highlight);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+    }
+
+    .hud-btn.active[data-time="day"] {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.42), rgba(14, 165, 233, 0.28));
+      border-color: rgba(125, 211, 252, 0.55);
+    }
+
+    .hud-btn.active[data-time="sunset"] {
+      background: linear-gradient(135deg, rgba(255, 138, 76, 0.48), rgba(217, 70, 128, 0.34));
+      border-color: rgba(253, 186, 116, 0.58);
+    }
+
+    .hud-btn.active[data-time="night"] {
+      background: linear-gradient(135deg, rgba(99, 132, 255, 0.45), rgba(59, 82, 186, 0.35));
+      border-color: rgba(165, 192, 255, 0.55);
+    }
+
+    .hud-btn.erupt-btn {
+      color: #ffe8df;
+      background: linear-gradient(135deg, rgba(255, 88, 42, 0.44), rgba(220, 38, 38, 0.34));
+      border-color: rgba(255, 135, 92, 0.48);
+    }
+
+    .hud-btn.erupt-btn.erupting {
+      color: #ffffff;
+      background: linear-gradient(135deg, rgba(255, 116, 48, 0.85), rgba(239, 68, 68, 0.78));
+      border-color: rgba(255, 214, 153, 0.85);
+      box-shadow: 0 0 22px rgba(255, 92, 42, 0.65);
+      animation: eruptPulse 0.85s ease-in-out infinite alternate;
+    }
+
+    @keyframes eruptPulse {
+      from { box-shadow: 0 0 14px rgba(255, 92, 42, 0.5); }
+      to   { box-shadow: 0 0 28px rgba(255, 155, 56, 0.9); }
+    }
+
+    .hud-btn.orbit-btn.active {
+      background: rgba(74, 222, 188, 0.24);
+      border-color: rgba(110, 231, 200, 0.48);
+      color: #e6fff9;
+    }
+
+    /* Hidden UI state */
+    body.ui-hidden .title-badge {
+      opacity: 0;
+      transform: translateY(-10px);
+      pointer-events: none;
+    }
+
+    body.ui-hidden .hud-dock {
+      opacity: 0;
+      transform: translate(-50%, 24px);
+      pointer-events: none;
+    }
+
+    body.ui-hidden .ui-toggle-btn {
+      opacity: 0.42;
+    }
+
+    body.ui-hidden .ui-toggle-btn:hover,
+    body.ui-hidden .ui-toggle-btn:active {
+      opacity: 0.92;
+    }
+
+    /* Loading & Offline Fallback Overlay */
+    #status-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 40%, #153453 0%, #091322 100%);
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+
+    #status-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .status-card {
+      max-width: 400px;
+      width: 100%;
+      padding: 24px 26px;
+      border-radius: 22px;
+      background: rgba(14, 22, 36, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+      text-align: center;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+    }
+
+    .spinner {
+      width: 34px;
+      height: 34px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.18);
+      border-top-color: #4fd1ff;
+      animation: spin 0.85s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .status-card h2 {
+      margin: 0 0 8px;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .status-card p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    /* Compact portrait layout */
+    @media (max-width: 540px) {
+      .hud-dock {
+        gap: 5px;
+        padding: 5px;
+        border-radius: 19px;
+      }
+      .hud-btn {
+        padding: 0 10px;
+        font-size: 12px;
+        gap: 4px;
+      }
+      .hud-btn .btn-label-hide-sm {
+        display: none;
+      }
+      .title-badge h1 {
+        font-size: 13px;
+      }
+      .title-badge p {
+        font-size: 10px;
+      }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.168.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.168.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container" aria-label="Interactive 3D Volcano and Lagoon Island"></div>
+
+  <div class="title-badge" id="title-badge">
+    <h1>Kairoa Island</h1>
+    <p>Drag to orbit &middot; Pinch to zoom</p>
+  </div>
+
+  <button class="ui-toggle-btn" id="btn-ui-toggle" type="button" aria-label="Toggle interface visibility" title="Hide / Show Controls">
+    <svg id="icon-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20">
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+      <circle cx="12" cy="12" r="3"/>
+    </svg>
+    <svg id="icon-eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20" style="display:none;">
+      <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
+      <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/>
+      <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>
+      <line x1="2" x2="22" y1="2" y2="22"/>
+    </svg>
+  </button>
+
+  <nav class="hud-dock" id="hud-dock" aria-label="Scene Controls">
+    <div class="hud-segment" role="group" aria-label="Time of day">
+      <button class="hud-btn active" type="button" data-time="day">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+        <span>Day</span>
+      </button>
+      <button class="hud-btn" type="button" data-time="sunset">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 10V2"/>
+          <path d="m4.93 10.93 1.41 1.41"/>
+          <path d="M2 18h2"/>
+          <path d="M20 18h2"/>
+          <path d="m19.07 10.93-1.41 1.41"/>
+          <path d="M22 22H2"/>
+          <path d="M16 18a4 4 0 0 0-8 0"/>
+        </svg>
+        <span>Sunset</span>
+      </button>
+      <button class="hud-btn" type="button" data-time="night">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+        </svg>
+        <span>Night</span>
+      </button>
+    </div>
+
+    <div class="hud-divider" aria-hidden="true"></div>
+
+    <button class="hud-btn erupt-btn" id="btn-erupt" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
+      </svg>
+      <span>Erupt</span>
+    </button>
+
+    <button class="hud-btn orbit-btn active" id="btn-orbit" type="button" aria-pressed="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+        <path d="M21 3v5h-5"/>
+      </svg>
+      <span class="btn-label-hide-sm">Orbit</span>
+    </button>
+  </nav>
+
+  <div id="status-overlay">
+    <div class="status-card" id="status-card">
+      <div class="spinner" id="status-spinner"></div>
+      <h2 id="status-title">Sculpting Kairoa Island</h2>
+      <p id="status-message">Loading Three.js and building terrain, lagoon, and shaders&hellip;</p>
+    </div>
+  </div>
+
+  <!-- Watchdog fallback if CDN / importmap is offline or blocked -->
+  <script>
+    window.__ISLAND_READY__ = false;
+    window.__SHOW_FALLBACK__ = function (title, message) {
+      var overlay = document.getElementById('status-overlay');
+      var spinner = document.getElementById('status-spinner');
+      var titleEl = document.getElementById('status-title');
+      var msgEl = document.getElementById('status-message');
+      if (spinner) spinner.style.display = 'none';
+      if (titleEl) titleEl.textContent = title || 'Unable to Load 3D Scene';
+      if (msgEl) msgEl.textContent = message || 'Three.js could not be loaded from jsDelivr CDN. Please check your internet connection or Safari WebGL settings and reload.';
+      if (overlay) overlay.classList.remove('hidden');
+    };
+    setTimeout(function () {
+      if (!window.__ISLAND_READY__) {
+        window.__SHOW_FALLBACK__(
+          '3D Engine Offline or Blocked',
+          'Could not load Three.js from cdn.jsdelivr.net. Please ensure you are online and that CDN scripts and WebGL are enabled in your browser.'
+        );
+      }
+    }, 9000);
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. DETERMINISTIC RANDOM & NOISE UTILITIES
+    // =========================================================================
+    function createRNG(seed) {
+      let s = seed >>> 0;
+      return function () {
+        s = (s + 0x6d2b79f5) | 0;
+        let t = Math.imul(s ^ (s >>> 15), 1 | s);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function clamp(v, lo, hi) {
+      return v < lo ? lo : v > hi ? hi : v;
+    }
+
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function smoothstep(edge0, edge1, x) {
+      const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+      return t * t * (3 - 2 * t);
+    }
+
+    function hash2(ix, iz) {
+      let n = Math.imul(ix, 374761393) + Math.imul(iz, 668265263);
+      n = (n ^ (n >>> 13)) | 0;
+      n = Math.imul(n, 1274126177);
+      return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+    }
+
+    function valueNoise2D(x, z) {
+      const ix = Math.floor(x);
+      const iz = Math.floor(z);
+      const fx = x - ix;
+      const fz = z - iz;
+      const ux = fx * fx * (3 - 2 * fx);
+      const uz = fz * fz * (3 - 2 * fz);
+      const a = hash2(ix, iz);
+      const b = hash2(ix + 1, iz);
+      const c = hash2(ix, iz + 1);
+      const d = hash2(ix + 1, iz + 1);
+      return lerp(lerp(a, b, ux), lerp(c, d, ux), uz);
+    }
+
+    function fbm2D(x, z, octaves = 4) {
+      let sum = 0;
+      let amp = 0.5;
+      let freq = 1.0;
+      let norm = 0;
+      for (let i = 0; i < octaves; i++) {
+        sum += amp * (valueNoise2D(x * freq, z * freq) * 2 - 1);
+        norm += amp;
+        freq *= 2.03;
+        amp *= 0.5;
+      }
+      return sum / norm;
+    }
+
+    // =========================================================================
+    // 2. ISLAND LANDMARK CONSTANTS & ANALYTICAL HEIGHTFIELD
+    // =========================================================================
+    const VOLCANO = { x: -4.6, z: -5.4, lavaY: 11.88 };
+    const SPRING = { x: 2.0, z: -0.5, waterY: 6.32 };
+    const MID_LEDGE = { x: 4.05, z: 1.55, waterY: 3.12 };
+    const LAGOON_SPLASH = { x: 5.35, z: 2.85 };
+    const LAGOON_CENTER = { x: 7.0, z: 5.0 };
+    const SHRINE = { x: 9.2, z: -5.8 };
+    const CAMP = { x: -7.8, z: 6.8 };
+
+    const SEA_STACKS = [
+      { x: -19.2, z: -13.4, r: 3.2, h: 6.8 },
+      { x: -16.8, z: -15.6, r: 2.1, h: 4.2 },
+      { x: 18.6, z: -12.8, r: 2.8, h: 5.6 },
+      { x: -20.8, z: 4.2, r: 2.6, h: 4.4 },
+      { x: 17.8, z: 10.6, r: 2.2, h: 3.4 },
+    ];
+
+    function getTerrainHeight(x, z) {
+      const r = Math.hypot(x, z);
+      const theta = Math.atan2(z, x);
+
+      // Asymmetrical organic island perimeter
+      let coastR =
+        16.4 +
+        2.3 * Math.cos(theta - 2.35) +
+        1.75 * Math.sin(2.0 * theta + 0.45) +
+        1.1 * Math.cos(3.0 * theta - 0.85) +
+        1.7 * fbm2D(Math.cos(theta) * 1.35 + 3.1, Math.sin(theta) * 1.35 - 1.7, 3);
+
+      // Indented turquoise lagoon bay on SE (theta ~ 0.62)
+      let dAngLagoon = Math.atan2(Math.sin(theta - 0.62), Math.cos(theta - 0.62));
+      coastR -= 5.8 * Math.exp(-Math.pow(dAngLagoon / 0.36, 2));
+
+      // Gentle welcoming sandy bay on S/SSW (theta ~ 1.52) for the wooden pier
+      let dAngBay = Math.atan2(Math.sin(theta - 1.52), Math.cos(theta - 1.52));
+      coastR -= 2.2 * Math.exp(-Math.pow(dAngBay / 0.44, 2));
+
+      // Northeast rocky promontory for the Ancient Shrine (theta ~ -0.56)
+      let dAngShrine = Math.atan2(Math.sin(theta + 0.56), Math.cos(theta + 0.56));
+      coastR += 2.6 * Math.exp(-Math.pow(dAngShrine / 0.34, 2));
+
+      const u = r / Math.max(coastR, 6.0);
+
+      // Base island shelf: deep seabed (-4.5) -> gentle golden beach -> rolling interior hills
+      const shelf = smoothstep(1.42, 0.58, u);
+      const interiorHills =
+        smoothstep(1.06, 0.35, u) *
+        (2.45 + 1.55 * fbm2D(x * 0.085 + 4.2, z * 0.085 - 2.6, 4));
+      let h = -4.6 + shelf * 5.25 + interiorHills;
+
+      // Subtle rocky micro-relief on dry land
+      const micro = fbm2D(x * 0.24 - 1.9, z * 0.24 + 7.3, 3);
+      h += micro * 0.45 * smoothstep(-0.3, 2.5, h);
+
+      // --- Dramatic Volcano Cone & Caldera Crater (NW) ---
+      const vx = x - VOLCANO.x;
+      const vz = z - VOLCANO.z;
+      const dv = Math.hypot(vx, vz);
+      const vAng = Math.atan2(vz, vx);
+      const ridgeMod =
+        0.55 * Math.sin(vAng * 5.0 + fbm2D(x * 0.14, z * 0.14, 2) * 2.2) +
+        0.35 * Math.cos(vAng * 8.0 - 1.2);
+      const cone =
+        13.6 *
+        Math.exp(-Math.pow(dv / 7.9, 1.52)) *
+        (1.0 + 0.095 * ridgeMod * smoothstep(2.2, 6.5, dv));
+      const rimRidge =
+        1.25 *
+        Math.exp(-Math.pow((dv - 3.05) / 1.05, 2)) *
+        (0.72 + 0.48 * Math.sin(vAng * 3.0 + 0.7) + 0.28 * Math.cos(vAng * 6.0 - 0.4));
+      const craterBowl = -6.7 * Math.exp(-Math.pow(dv / 2.28, 2.6));
+      h += cone + rimRidge + craterBowl;
+
+      // --- Northeast Ancient Beacon Cliff Promontory ---
+      const ds = Math.hypot(x - SHRINE.x, z - SHRINE.z);
+      const shrinePeak = 5.4 * Math.exp(-Math.pow(ds / 4.4, 2.0));
+      h += shrinePeak;
+      const shrineFlatW = Math.exp(-Math.pow(ds / 2.35, 3.0));
+      h = lerp(h, 6.65, shrineFlatW * 0.92);
+
+      // --- Crystal Lagoon Basin & Open SE Sea Channel (carved before waterfall cliff shelves) ---
+      const dLag = Math.hypot((x - LAGOON_CENTER.x) * 0.88, (z - LAGOON_CENTER.z) * 1.05);
+      const lagW = Math.exp(-Math.pow(dLag / 4.05, 2.6));
+      h = lerp(h, -2.45, lagW * 0.96);
+
+      const dSplash = Math.hypot(x - LAGOON_SPLASH.x, z - LAGOON_SPLASH.z);
+      h = lerp(h, -2.05, Math.exp(-Math.pow(dSplash / 1.85, 2.6)) * 0.94);
+
+      // Channel connecting lagoon seamlessly to outer sea
+      const dChan = Math.hypot((x - 10.6) * 0.85, (z - 8.2) * 0.95);
+      h = lerp(h, -2.75, Math.exp(-Math.pow(dChan / 3.9, 2.2)) * 0.92);
+
+      // --- Mountain Spring Terrace (elevated rock pool feeding waterfall) ---
+      const dSpring = Math.hypot(x - SPRING.x, z - SPRING.z);
+      const springRimW = Math.exp(-Math.pow(dSpring / 3.1, 2.4));
+      h = lerp(h, 6.75, springRimW * 0.84);
+      const springBasinW = Math.exp(-Math.pow(dSpring / 1.65, 3.0));
+      h = lerp(h, 5.85, springBasinW * 0.95);
+
+      // Stream outflow lip right beneath the arched wooden footbridge
+      const dBridge = Math.hypot(x - 2.68, z - 0.16);
+      h = lerp(h, 6.18, Math.exp(-Math.pow(dBridge / 1.25, 2.6)) * 0.78);
+
+      // --- Stepped Waterfall Mid-Ledge Plunge Shelf ---
+      const dMid = Math.hypot(x - MID_LEDGE.x, z - MID_LEDGE.z);
+      const midShelfW = Math.exp(-Math.pow(dMid / 1.45, 2.8));
+      h = lerp(h, 3.25, midShelfW * 0.94);
+      const midPoolW = Math.exp(-Math.pow(dMid / 0.95, 3.0));
+      h = lerp(h, 2.72, midPoolW * 0.92);
+
+      // --- Southwest Cozy Campsite Plateau ---
+      const dCamp = Math.hypot(x - CAMP.x, z - CAMP.z);
+      const campW = Math.exp(-Math.pow(dCamp / 3.25, 2.8));
+      h = lerp(h, 2.45, campW * 0.9);
+
+      // --- Offshore Basalt Sea Stacks ---
+      for (let i = 0; i < SEA_STACKS.length; i++) {
+        const st = SEA_STACKS[i];
+        const dst = Math.hypot(x - st.x, z - st.z);
+        if (dst < st.r * 2.8) {
+          const stackH = st.h * Math.exp(-Math.pow(dst / st.r, 2.1));
+          h += stackH;
+        }
+      }
+
+      return h;
+    }
+
+    function getTerrainSlope(x, z) {
+      const eps = 0.4;
+      const hx = (getTerrainHeight(x + eps, z) - getTerrainHeight(x - eps, z)) / (2 * eps);
+      const hz = (getTerrainHeight(x, z + eps) - getTerrainHeight(x, z - eps)) / (2 * eps);
+      return Math.hypot(hx, hz);
+    }
+
+    // Exact wave function matching the GPU ocean vertex shader
+    function getWaveHeight(x, z, time) {
+      const depth = -getTerrainHeight(x, z);
+      const waveMask = smoothstep(-0.3, 2.2, depth);
+      const w1 = Math.sin(x * 0.22 + z * 0.16 + time * 1.35) * 0.16;
+      const w2 = Math.cos(x * 0.15 - z * 0.27 + time * 1.05) * 0.12;
+      const w3 = Math.sin((x - z) * 0.42 - time * 1.95) * 0.055;
+      return (w1 + w2 + w3) * (0.3 + 0.7 * waveMask);
+    }
+
+    // =========================================================================
+    // 3. SCENE, CAMERA, RENDERER & TOUCH CONTROLS SETUP
+    // =========================================================================
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        powerPreference: 'high-performance',
+        stencil: false,
+      });
+    } catch (err) {
+      window.__SHOW_FALLBACK__('WebGL Unavailable', 'Your browser could not initialize a WebGL context.');
+      throw err;
+    }
+
+    const container = document.getElementById('canvas-container');
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const fog = new THREE.FogExp2(0xbce5f8, 0.0042);
+    scene.fog = fog;
+
+    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.5, 420);
+    camera.position.set(27.5, 18.5, 33.0);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0.0, 3.0, 0.5);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.enablePan = false;
+    controls.rotateSpeed = 0.75;
+    controls.zoomSpeed = 0.9;
+    controls.minDistance = 17.5;
+    controls.maxDistance = 76.0;
+    controls.minPolarAngle = 0.18;
+    controls.maxPolarAngle = Math.PI * 0.462; // Always stays cleanly above ocean surface
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.45;
+    controls.update();
+
+    // Prevent iPad Safari native pinch-zoom / page bounce outside UI buttons
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach((evt) => {
+      document.addEventListener(evt, (e) => e.preventDefault(), { passive: false });
+    });
+    renderer.domElement.addEventListener(
+      'touchmove',
+      (e) => {
+        if (e.touches.length > 0) e.preventDefault();
+      },
+      { passive: false }
+    );
+
+    // Smooth auto-orbit pause on user touch & gentle resume
+    let autoOrbitDesired = true;
+    let userInteracting = false;
+    let interactionEndTime = -100;
+
+    controls.addEventListener('start', () => {
+      userInteracting = true;
+      controls.autoRotate = false;
+    });
+    controls.addEventListener('end', () => {
+      userInteracting = false;
+      interactionEndTime = performance.now() * 0.001;
+    });
+
+    // =========================================================================
+    // 4. LIGHTING RIG (SUN/MOON SHADOWS + HEMISPHERE + 4 DYNAMIC POINT LIGHTS)
+    // =========================================================================
+    const sunLight = new THREE.DirectionalLight(0xfff5df, 2.45);
+    sunLight.position.set(32, 46, 26);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.left = -30;
+    sunLight.shadow.camera.right = 30;
+    sunLight.shadow.camera.top = 30;
+    sunLight.shadow.camera.bottom = -30;
+    sunLight.shadow.camera.near = 10;
+    sunLight.shadow.camera.far = 135;
+    sunLight.shadow.bias = -0.0004;
+    sunLight.shadow.normalBias = 0.04;
+    sunLight.target.position.set(0, 2.0, 0);
+    scene.add(sunLight);
+    scene.add(sunLight.target);
+
+    const hemiLight = new THREE.HemisphereLight(0x8cd7ff, 0xc9a875, 1.05);
+    scene.add(hemiLight);
+
+    // Local warm & mystical PointLights (decay = 1.65 for rich cinematic reach)
+    const volcanoLight = new THREE.PointLight(0xff521b, 5.0, 38, 1.65);
+    volcanoLight.position.set(VOLCANO.x, VOLCANO.lavaY + 1.9, VOLCANO.z);
+    scene.add(volcanoLight);
+
+    const campfireLight = new THREE.PointLight(0xff8c2b, 1.2, 22, 1.75);
+    campfireLight.position.set(CAMP.x + 1.85, 3.25, CAMP.z + 1.35);
+    scene.add(campfireLight);
+
+    const lanternLight = new THREE.PointLight(0xffb44d, 0.5, 22, 1.75);
+    scene.add(lanternLight);
+
+    const crystalLight = new THREE.PointLight(0x38f2e6, 2.2, 24, 1.7);
+    crystalLight.position.set(SHRINE.x, 8.95, SHRINE.z);
+    scene.add(crystalLight);
+
+    // =========================================================================
+    // 5. PROCEDURAL GLSL SKY DOME (GRADIENT + SUN/MOON HALO + TWINKLING STARS)
+    // =========================================================================
+    const skyUniforms = {
+      uZenithColor: { value: new THREE.Color('#1c77d6') },
+      uMidColor: { value: new THREE.Color('#56b4f5') },
+      uHorizonColor: { value: new THREE.Color('#c9eeff') },
+      uGroundColor: { value: new THREE.Color('#54a6c2') },
+      uSunDir: { value: new THREE.Vector3(32, 46, 26).normalize() },
+      uSunColor: { value: new THREE.Color('#fffbe8') },
+      uSunHaloColor: { value: new THREE.Color('#ffd996') },
+      uSunDiscSize: { value: 0.9985 },
+      uStarOpacity: { value: 0.0 },
+      uEruptionGlow: { value: 0.0 },
+      uTime: { value: 0.0 },
+    };
+
+    const skyMat = new THREE.ShaderMaterial({
+      uniforms: skyUniforms,
+      side: THREE.BackSide,
+      depthWrite: false,
+      vertexShader: /* glsl */ `
+        varying vec3 vWorldDir;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldDir = normalize(position);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        precision highp float;
+        uniform vec3 uZenithColor;
+        uniform vec3 uMidColor;
+        uniform vec3 uHorizonColor;
+        uniform vec3 uGroundColor;
+        uniform vec3 uSunDir;
+        uniform vec3 uSunColor;
+        uniform vec3 uSunHaloColor;
+        uniform float uSunDiscSize;
+        uniform float uStarOpacity;
+        uniform float uEruptionGlow;
+        uniform float uTime;
+        varying vec3 vWorldDir;
+
+        float hash31(vec3 p) {
+          p = fract(p * vec3(443.8975, 397.2973, 491.1871));
+          p += dot(p, p.yxz + 19.19);
+          return fract((p.x + p.y) * p.z);
+        }
+
+        void main() {
+          vec3 dir = normalize(vWorldDir);
+          float h = dir.y;
+
+          // Smooth multi-stop zenith-to-horizon-to-sea gradient
+          vec3 skyCol = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.28, max(h, 0.0)));
+          skyCol = mix(skyCol, uZenithColor, smoothstep(0.22, 0.85, max(h, 0.0)));
+          skyCol = mix(uGroundColor, skyCol, smoothstep(-0.18, 0.03, h));
+
+          // Directional atmospheric glow + crisp Sun/Moon disc
+          vec3 sDir = normalize(uSunDir);
+          float sunDot = max(dot(dir, sDir), 0.0);
+          float wideHalo = pow(sunDot, 5.0) * 0.36;
+          float tightHalo = pow(sunDot, 42.0) * 0.65;
+          float disc = smoothstep(uSunDiscSize - 0.0012, uSunDiscSize + 0.0005, sunDot);
+          skyCol += uSunHaloColor * (wideHalo + tightHalo);
+          skyCol = mix(skyCol, uSunColor * 1.45, disc);
+
+          // Soft volcanic sky flush during eruptions
+          if (uEruptionGlow > 0.001) {
+            float volcMask = smoothstep(0.45, -0.05, h) * uEruptionGlow;
+            skyCol += vec3(0.52, 0.14, 0.04) * volcMask;
+          }
+
+          // Procedural twinkling starfield (two crisp scales, visible at Sunset/Night)
+          if (uStarOpacity > 0.005 && h > 0.02) {
+            float horizonMask = smoothstep(0.03, 0.32, h);
+            vec3 cellA = floor(dir * 135.0);
+            vec3 localA = fract(dir * 135.0) - 0.5;
+            float rndA = hash31(cellA);
+            float starA = step(0.991, rndA) * smoothstep(0.36, 0.06, length(localA));
+            float twA = 0.62 + 0.38 * sin(uTime * (1.8 + rndA * 3.5) + rndA * 40.0);
+
+            vec3 cellB = floor(dir * 235.0);
+            vec3 localB = fract(dir * 235.0) - 0.5;
+            float rndB = hash31(cellB + 17.3);
+            float starB = step(0.9945, rndB) * smoothstep(0.34, 0.05, length(localB));
+            float twB = 0.55 + 0.45 * sin(uTime * (2.4 + rndB * 4.2) + rndB * 65.0);
+
+            vec3 starTint = mix(vec3(0.82, 0.9, 1.0), vec3(1.0, 0.93, 0.8), rndA);
+            float stars = (starA * twA * 1.15 + starB * twB * 0.75) * horizonMask * uStarOpacity;
+            // Suppress stars behind sun/moon glare
+            stars *= 1.0 - smoothstep(0.96, 0.995, sunDot);
+            skyCol += starTint * stars;
+          }
+
+          gl_FragColor = vec4(skyCol, 1.0);
+        }
+      `,
+    });
+
+    const skyDome = new THREE.Mesh(new THREE.SphereGeometry(240, 48, 32), skyMat);
+    skyDome.renderOrder = -10;
+    scene.add(skyDome);
+
+    // =========================================================================
+    // 6. SCULPTED FACETED LOW-POLY ISLAND TERRAIN + BLENDED VERTEX COLORS
+    // =========================================================================
+    function buildIslandTerrain() {
+      const rng = createRNG(104729);
+      const rings = 56;
+      const maxR = 38.0;
+
+      // Build organic jittered polar-triangular disk mesh
+      const pts = [[0, 0]];
+      const ringStart = [0];
+      const ringCount = [1];
+
+      for (let i = 1; i <= rings; i++) {
+        const t = i / rings;
+        // Denser facets near island core (r < 22), smoother stretch out to seabed
+        const rad = maxR * (0.62 * t + 0.38 * t * t);
+        const segs = Math.max(8, Math.round((2 * Math.PI * rad) / (0.82 + 0.55 * t)));
+        ringStart.push(pts.length);
+        ringCount.push(segs);
+
+        const phaseOffset = (i % 2) * (Math.PI / segs);
+        for (let j = 0; j < segs; j++) {
+          const ang = (j / segs) * Math.PI * 2 + phaseOffset;
+          const jitterR = i === rings ? 0 : (rng() - 0.5) * 0.32 * (0.7 + t);
+          const jitterA = i === rings ? 0 : ((rng() - 0.5) * 0.36) / segs;
+          const rr = rad + jitterR;
+          pts.push([Math.cos(ang + jitterA) * rr, Math.sin(ang + jitterA) * rr]);
+        }
+      }
+
+      // Triangulate adjacent concentric rings cleanly
+      const indices = [];
+      for (let i = 0; i < rings; i++) {
+        const s0 = ringStart[i];
+        const c0 = ringCount[i];
+        const s1 = ringStart[i + 1];
+        const c1 = ringCount[i + 1];
+
+        if (i === 0) {
+          for (let j = 0; j < c1; j++) {
+            indices.push(0, s1 + ((j + 1) % c1), s1 + j);
+          }
+          continue;
+        }
+
+        let i0 = 0;
+        let i1 = 0;
+        while (i0 < c0 || i1 < c1) {
+          const a0 = (i0 + 0.5) / c0;
+          const a1 = (i1 + 0.5) / c1;
+          const v0a = s0 + (i0 % c0);
+          const v0b = s0 + ((i0 + 1) % c0);
+          const v1a = s1 + (i1 % c1);
+          const v1b = s1 + ((i1 + 1) % c1);
+          if (i1 >= c1 || (i0 < c0 && a0 < a1)) {
+            indices.push(v0a, v0b, v1a);
+            i0++;
+          } else {
+            indices.push(v0a, v1b, v1a);
+            i1++;
+          }
+        }
+      }
+
+      // Compute heights for every unique point
+      const heights = new Float32Array(pts.length);
+      for (let i = 0; i < pts.length; i++) {
+        heights[i] = getTerrainHeight(pts[i][0], pts[i][1]);
+      }
+
+      // Biome color palette
+      const cDeepBed = new THREE.Color('#1a666f');
+      const cShallowSand = new THREE.Color('#8cd6be');
+      const cWetSand = new THREE.Color('#cfa259');
+      const cBeachSand = new THREE.Color('#f0d492');
+      const cLushGrass = new THREE.Color('#4ca848');
+      const cHillGrass = new THREE.Color('#6db84b');
+      const cMossCliff = new THREE.Color('#4e6e4c');
+      const cSlateCliff = new THREE.Color('#686f76');
+      const cBasalt = new THREE.Color('#393742');
+      const cDarkBasalt = new THREE.Color('#25232b');
+      const cScorched = new THREE.Color('#5a3931');
+      const tmpCol = new THREE.Color();
+
+      function computeTerrainColor(x, y, z, slope, faceJitter) {
+        if (y < -2.3) {
+          tmpCol.copy(cDeepBed).lerp(cShallowSand, smoothstep(-4.4, -2.3, y));
+        } else if (y < -0.15) {
+          tmpCol.copy(cShallowSand).lerp(cWetSand, smoothstep(-2.3, -0.15, y));
+        } else if (y < 0.42) {
+          tmpCol.copy(cWetSand).lerp(cBeachSand, smoothstep(-0.15, 0.42, y));
+        } else if (y < 1.55) {
+          tmpCol.copy(cBeachSand).lerp(cLushGrass, smoothstep(0.65, 1.55, y));
+        } else {
+          const grassMix = smoothstep(1.5, 5.2, y);
+          tmpCol.copy(cLushGrass).lerp(cHillGrass, grassMix * 0.75);
+        }
+
+        // Steep cliff faces become terraced mossy stone / slate
+        const cliffFactor = smoothstep(0.56, 1.05, slope) * smoothstep(0.25, 1.2, y);
+        if (cliffFactor > 0.01) {
+          const mossMix = smoothstep(5.5, 2.0, y) * 0.65;
+          const rockCol = cSlateCliff.clone().lerp(cMossCliff, mossMix);
+          tmpCol.lerp(rockCol, cliffFactor);
+        }
+
+        // Volcanic basalt flanks and scorched caldera rim
+        const dv = Math.hypot(x - VOLCANO.x, z - VOLCANO.z);
+        const basaltMask =
+          smoothstep(10.5, 5.8, dv) * smoothstep(4.2, 7.6, y) +
+          smoothstep(1.15, 1.75, slope) * smoothstep(7.5, 4.5, dv) * 0.6;
+        if (basaltMask > 0.01) {
+          const bCol = cBasalt.clone().lerp(cDarkBasalt, smoothstep(7.2, 13.5, y));
+          tmpCol.lerp(bCol, clamp(basaltMask, 0, 1));
+        }
+
+        // Warm scorched rock & ash tint inside/around caldera rim
+        if (dv < 3.7 && y > 10.2) {
+          const rimHeat = smoothstep(3.7, 1.8, dv) * smoothstep(10.2, 12.6, y);
+          tmpCol.lerp(cScorched, rimHeat * 0.62);
+        }
+
+        // Offshore sea stacks are dark basalt
+        for (let i = 0; i < SEA_STACKS.length; i++) {
+          const st = SEA_STACKS[i];
+          const dst = Math.hypot(x - st.x, z - st.z);
+          if (dst < st.r * 1.9 && y > -0.4) {
+            tmpCol.lerp(cBasalt, smoothstep(st.r * 1.9, st.r * 0.7, dst) * smoothstep(-0.4, 0.8, y));
+          }
+        }
+
+        // Subtle artisanal low-poly facet brightness jitter
+        tmpCol.offsetHSL(0, 0, faceJitter);
+        return tmpCol;
+      }
+
+      // Build non-indexed geometry for crisp faceted shading & rich per-vertex/per-face color
+      const triCount = indices.length / 3;
+      const positions = new Float32Array(triCount * 9);
+      const colors = new Float32Array(triCount * 9);
+      const va = new THREE.Vector3();
+      const vb = new THREE.Vector3();
+      const vc = new THREE.Vector3();
+      const ab = new THREE.Vector3();
+      const ac = new THREE.Vector3();
+      const fn = new THREE.Vector3();
+
+      for (let t = 0; t < triCount; t++) {
+        const ia = indices[t * 3];
+        const ib = indices[t * 3 + 1];
+        const ic = indices[t * 3 + 2];
+
+        const ax = pts[ia][0], ay = heights[ia], az = pts[ia][1];
+        const bx = pts[ib][0], by = heights[ib], bz = pts[ib][1];
+        const cx = pts[ic][0], cy = heights[ic], cz = pts[ic][1];
+
+        va.set(ax, ay, az);
+        vb.set(bx, by, bz);
+        vc.set(cx, cy, cz);
+        ab.subVectors(vb, va);
+        ac.subVectors(vc, va);
+        fn.crossVectors(ab, ac).normalize();
+
+        // Ensure outward/upward winding
+        const slope = Math.hypot(fn.x, fn.z) / Math.max(Math.abs(fn.y), 0.08);
+        const faceJitter = (rng() - 0.5) * 0.036;
+
+        const verts = [
+          [ax, ay, az],
+          [bx, by, bz],
+          [cx, cy, cz],
+        ];
+        for (let k = 0; k < 3; k++) {
+          const [vx, vy, vz] = verts[k];
+          const off = t * 9 + k * 3;
+          positions[off] = vx;
+          positions[off + 1] = vy;
+          positions[off + 2] = vz;
+          const col = computeTerrainColor(vx, vy, vz, slope, faceJitter);
+          colors[off] = col.r;
+          colors[off + 1] = col.g;
+          colors[off + 2] = col.b;
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      geo.computeVertexNormals();
+
+      const mat = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        flatShading: true,
+        roughness: 0.88,
+        metalness: 0.02,
+      });
+
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+      return mesh;
+    }
+
+    buildIslandTerrain();
+
+    // =========================================================================
+    // 7. GLOWING VOLCANIC CRATER MAGMA POOL (ANIMATED MOLTEN CRUST SHADER)
+    // =========================================================================
+    const lavaUniforms = {
+      uTime: { value: 0 },
+      uIntensity: { value: 1.0 },
+    };
+
+    const lavaGeo = new THREE.CircleGeometry(2.55, 18);
+    lavaGeo.rotateX(-Math.PI / 2);
+    const lavaMat = new THREE.ShaderMaterial({
+      uniforms: lavaUniforms,
+      vertexShader: /* glsl */ `
+        uniform float uTime;
+        uniform float uIntensity;
+        varying vec2 vUv;
+        varying float vDist;
+        void main() {
+          vUv = uv;
+          vec3 p = position;
+          float d = length(p.xz);
+          vDist = d;
+          float wave = sin(d * 3.4 - uTime * (1.8 + uIntensity * 2.2)) * 0.08 * uIntensity;
+          p.y += wave + sin(p.x * 2.2 + uTime * 1.4) * 0.05;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        precision highp float;
+        uniform float uTime;
+        uniform float uIntensity;
+        varying vec2 vUv;
+        varying float vDist;
+
+        void main() {
+          vec2 p = (vUv - 0.5) * 4.5;
+          float n1 = sin(p.x * 2.6 + uTime * 0.9) * cos(p.y * 2.4 - uTime * 0.7);
+          float n2 = sin((p.x + p.y) * 3.8 - uTime * 1.4) * 0.5;
+          float cracks = smoothstep(-0.35, 0.55, n1 + n2 + 0.25 * uIntensity);
+          float coreHeat = smoothstep(2.6, 0.4, vDist);
+
+          vec3 crust = vec3(0.18, 0.05, 0.03);
+          vec3 magma = vec3(1.15, 0.28, 0.02);
+          vec3 hot = vec3(1.9, 1.15, 0.22);
+
+          vec3 col = mix(crust, magma, clamp(cracks * 0.85 + coreHeat * 0.35, 0.0, 1.0));
+          col = mix(col, hot, smoothstep(0.58, 0.98, cracks * coreHeat * (0.85 + 0.45 * uIntensity)));
+          col *= 0.85 + 0.55 * uIntensity;
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+
+    const lavaPool = new THREE.Mesh(lavaGeo, lavaMat);
+    lavaPool.position.set(VOLCANO.x, VOLCANO.lavaY, VOLCANO.z);
+    scene.add(lavaPool);
+
+    // =========================================================================
+    // 8. STYLIZED ANIMATED LOW-POLY OCEAN WITH SHORELINE FOAM & SHADOWS
+    // =========================================================================
+    const oceanUniforms = {
+      uTime: { value: 0 },
+      uShallowColor: { value: new THREE.Color('#24e0d8') },
+      uMidColor: { value: new THREE.Color('#0f8fc7') },
+      uDeepColor: { value: new THREE.Color('#08407d') },
+      uFoamColor: { value: new THREE.Color('#f2ffff') },
+      uSunDir: { value: new THREE.Vector3(32, 46, 26).normalize() },
+      uSunColor: { value: new THREE.Color('#fff5df') },
+      uSpecStrength: { value: 1.05 },
+      uLagoonPos: { value: new THREE.Vector2(LAGOON_SPLASH.x, LAGOON_SPLASH.z) },
+    };
+
+    function buildOcean() {
+      const rings = 72;
+      const segs = 104;
+      const maxR = 200;
+
+      const verts = [];
+      const depths = [];
+      const indices = [];
+
+      // Center vertex
+      verts.push(0, 0, 0);
+      depths.push(-getTerrainHeight(0, 0));
+
+      for (let i = 1; i <= rings; i++) {
+        const t = i / rings;
+        // High precision near the island (r <= 34), smoothly expanding to horizon
+        let rad;
+        if (t <= 0.65) {
+          rad = (t / 0.65) * 34.0;
+        } else {
+          const u = (t - 0.65) / 0.35;
+          rad = 34.0 + (maxR - 34.0) * (u * u);
+        }
+        const phase = (i % 2) * (Math.PI / segs);
+        for (let j = 0; j < segs; j++) {
+          const ang = (j / segs) * Math.PI * 2 + phase;
+          const x = Math.cos(ang) * rad;
+          const z = Math.sin(ang) * rad;
+          verts.push(x, 0, z);
+          depths.push(-getTerrainHeight(x, z));
+        }
+      }
+
+      // Ring 0 -> 1
+      for (let j = 0; j < segs; j++) {
+        indices.push(0, 1 + ((j + 1) % segs), 1 + j);
+      }
+      // Ring i -> i+1
+      for (let i = 1; i < rings; i++) {
+        const r0 = 1 + (i - 1) * segs;
+        const r1 = 1 + i * segs;
+        for (let j = 0; j < segs; j++) {
+          const jn = (j + 1) % segs;
+          indices.push(r0 + j, r0 + jn, r1 + j);
+          indices.push(r0 + jn, r1 + jn, r1 + j);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+      geo.setAttribute('aDepth', new THREE.Float32BufferAttribute(depths, 1));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.24,
+        metalness: 0.06,
+        flatShading: true,
+        transparent: true,
+        depthWrite: false,
+      });
+
+      mat.onBeforeCompile = (shader) => {
+        Object.assign(shader.uniforms, oceanUniforms);
+
+        shader.vertexShader = shader.vertexShader
+          .replace(
+            '#include <common>',
+            /* glsl */ `
+            #include <common>
+            attribute float aDepth;
+            uniform float uTime;
+            varying float vDepth;
+            varying vec3 vOceanWorldPos;
+            varying float vWaveCrest;
+          `
+          )
+          .replace(
+            '#include <begin_vertex>',
+            /* glsl */ `
+            #include <begin_vertex>
+            vDepth = aDepth;
+            vec4 owp = modelMatrix * vec4(transformed, 1.0);
+            float waveMask = smoothstep(-0.3, 2.2, aDepth);
+            float w1 = sin(owp.x * 0.22 + owp.z * 0.16 + uTime * 1.35) * 0.16;
+            float w2 = cos(owp.x * 0.15 - owp.z * 0.27 + uTime * 1.05) * 0.12;
+            float w3 = sin((owp.x - owp.z) * 0.42 - uTime * 1.95) * 0.055;
+            float disp = (w1 + w2 + w3) * (0.3 + 0.7 * waveMask);
+            transformed.y += disp;
+            vWaveCrest = clamp((disp + 0.28) / 0.56, 0.0, 1.0);
+            vOceanWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+          `
+          );
+
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            '#include <common>',
+            /* glsl */ `
+            #include <common>
+            uniform float uTime;
+            uniform vec3 uShallowColor;
+            uniform vec3 uMidColor;
+            uniform vec3 uDeepColor;
+            uniform vec3 uFoamColor;
+            uniform vec3 uSunDir;
+            uniform vec3 uSunColor;
+            uniform float uSpecStrength;
+            uniform vec2 uLagoonPos;
+            varying float vDepth;
+            varying vec3 vOceanWorldPos;
+            varying float vWaveCrest;
+          `
+          )
+          .replace(
+            '#include <color_fragment>',
+            /* glsl */ `
+            #include <color_fragment>
+            float d = max(vDepth, 0.0);
+            float tMid = smoothstep(0.25, 4.0, d);
+            float tDeep = smoothstep(3.8, 12.5, d);
+            vec3 waterCol = mix(uShallowColor, uMidColor, tMid);
+            waterCol = mix(waterCol, uDeepColor, tDeep);
+            waterCol += vec3(0.04, 0.09, 0.11) * vWaveCrest * (1.0 - tDeep * 0.45);
+
+            // Softly pulsing white shoreline foam hugging exact island & sea-stack contours
+            float fNoise = sin(vOceanWorldPos.x * 1.45 + vOceanWorldPos.z * 1.15 + uTime * 0.9) * 0.22
+                         + cos(vOceanWorldPos.x * 0.85 - vOceanWorldPos.z * 1.70 - uTime * 0.7) * 0.18;
+            float shoreBand = 1.0 - smoothstep(0.0, 1.25, abs(vDepth - 0.14 + fNoise * 0.34));
+            float rippleWave = sin(vDepth * 8.2 - uTime * 2.4 + fNoise * 3.0);
+            float shoreFoam = smoothstep(0.36, 0.86, shoreBand + rippleWave * 0.26 * smoothstep(1.85, 0.0, d));
+            float contactEdge = 1.0 - smoothstep(-0.08, 0.36, abs(vDepth + fNoise * 0.12));
+            shoreFoam = clamp(max(shoreFoam * 0.88, contactEdge * 0.96), 0.0, 1.0);
+
+            // Concentric splash ripples beneath waterfall
+            float distWF = length(vOceanWorldPos.xz - uLagoonPos);
+            float wfMask = smoothstep(4.2, 0.35, distWF);
+            float wfRipple = smoothstep(0.55, 0.92, sin(distWF * 5.6 - uTime * 4.3)) * wfMask * 0.76;
+            float wfCore = smoothstep(1.3, 0.25, distWF) * 0.85;
+
+            float totalFoam = clamp(max(shoreFoam, max(wfRipple, wfCore)), 0.0, 1.0);
+            diffuseColor.rgb = mix(waterCol, uFoamColor, totalFoam);
+
+            float baseAlpha = mix(0.64, 0.96, smoothstep(0.15, 3.8, d));
+            float edgeFade = smoothstep(-0.22, 0.06, vDepth);
+            diffuseColor.a = clamp(max(baseAlpha, totalFoam * 0.96) * edgeFade, 0.0, 1.0);
+          `
+          )
+          .replace(
+            '#include <emissivemap_fragment>',
+            /* glsl */ `
+            #include <emissivemap_fragment>
+            vec3 viewDirW = normalize(cameraPosition - vOceanWorldPos);
+            vec3 fdxW = dFdx(vOceanWorldPos);
+            vec3 fdyW = dFdy(vOceanWorldPos);
+            vec3 facetN = normalize(cross(fdxW, fdyW));
+            if (facetN.y < 0.0) facetN = -facetN;
+            vec3 halfVec = normalize(normalize(uSunDir) + viewDirW);
+            float specSparkle = pow(max(dot(facetN, halfVec), 0.0), 46.0);
+            float broadGlint = pow(max(dot(facetN, halfVec), 0.0), 9.0) * 0.14;
+            totalEmissiveRadiance += uSunColor * (specSparkle * 1.12 + broadGlint) * uSpecStrength * smoothstep(0.0, 0.55, vDepth);
+          `
+          );
+      };
+
+      const oceanMesh = new THREE.Mesh(geo, mat);
+      oceanMesh.receiveShadow = true;
+      oceanMesh.renderOrder = 2;
+      scene.add(oceanMesh);
+      return oceanMesh;
+    }
+
+    buildOcean();
+
+    // =========================================================================
+    // 9. MULTI-TIERED ANIMATED WATERFALL, MOUNTAIN SPRING & ARCHED FOOTBRIDGE
+    // =========================================================================
+    const waterfallUniforms = {
+      uTime: { value: 0 },
+      uWaterColor: { value: new THREE.Color('#3de2e6') },
+      uFoamColor: { value: new THREE.Color('#f4ffff') },
+    };
+
+    const waterfallMat = new THREE.ShaderMaterial({
+      uniforms: waterfallUniforms,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        precision highp float;
+        uniform float uTime;
+        uniform vec3 uWaterColor;
+        uniform vec3 uFoamColor;
+        varying vec2 vUv;
+
+        void main() {
+          float flow = vUv.y * 5.2 + uTime * 3.1;
+          float streak1 = sin(vUv.x * 16.0 + sin(flow * 0.7) * 1.4) * 0.5 + 0.5;
+          float streak2 = sin(vUv.x * 26.0 - uTime * 1.2) * sin(flow * 2.1 + vUv.x * 9.0) * 0.5 + 0.5;
+          float ribbons = smoothstep(0.42, 0.86, streak1 * 0.65 + streak2 * 0.55);
+
+          // Frothy crest at top, thick splash foam at bottom & side edges
+          float topFoam = smoothstep(0.84, 1.0, vUv.y) * 0.85;
+          float botFoam = smoothstep(0.24, 0.0, vUv.y) * 0.92;
+          float edgeFoam = smoothstep(0.32, 0.49, abs(vUv.x - 0.5)) * 0.65;
+
+          float foam = clamp(max(ribbons * 0.78, max(max(topFoam, botFoam), edgeFoam)), 0.0, 1.0);
+          vec3 col = mix(uWaterColor, uFoamColor, foam);
+          float alpha = mix(0.76, 0.96, foam) * smoothstep(0.5, 0.42, abs(vUv.x - 0.5));
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+    });
+
+    function createWaterfallRibbon(pTop, pBot, widthTop, widthBot) {
+      const segY = 12;
+      const segX = 5;
+      const geo = new THREE.PlaneGeometry(1, 1, segX, segY);
+      const pos = geo.attributes.position;
+
+      const dirXZ = new THREE.Vector2(pBot.x - pTop.x, pBot.z - pTop.z);
+      const lenXZ = Math.max(dirXZ.length(), 0.001);
+      dirXZ.divideScalar(lenXZ);
+      const perpX = -dirXZ.y;
+      const perpZ = dirXZ.x;
+
+      for (let i = 0; i < pos.count; i++) {
+        const u = pos.getX(i) + 0.5; // 0..1 across width
+        const v = pos.getY(i) + 0.5; // 0..1 bottom to top
+        const tDown = 1.0 - v; // 0 at top -> 1 at bottom
+
+        // Parabolic gravity waterfall arc
+        const arcOut = Math.sin(tDown * Math.PI) * 0.42;
+        const cx = lerp(pTop.x, pBot.x, Math.pow(tDown, 0.88)) + dirXZ.x * arcOut;
+        const cz = lerp(pTop.z, pBot.z, Math.pow(tDown, 0.88)) + dirXZ.y * arcOut;
+        const cy = lerp(pTop.y, pBot.y, Math.pow(tDown, 1.55));
+
+        const w = lerp(widthTop, widthBot, tDown);
+        const across = (u - 0.5) * w;
+        const bulge = Math.cos((u - 0.5) * Math.PI) * 0.16;
+
+        pos.setXYZ(i, cx + perpX * across + dirXZ.x * bulge, cy, cz + perpZ * across + dirXZ.y * bulge);
+      }
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, waterfallMat);
+      mesh.renderOrder = 3;
+      scene.add(mesh);
+      return mesh;
+    }
+
+    // Elevated spring pool & mid-ledge plunge pool surfaces
+    const poolMat = new THREE.MeshStandardMaterial({
+      color: 0x32dce2,
+      roughness: 0.18,
+      metalness: 0.05,
+      flatShading: true,
+      transparent: true,
+      opacity: 0.84,
+    });
+
+    const upperSpringPool = new THREE.Mesh(new THREE.CircleGeometry(1.75, 14), poolMat);
+    upperSpringPool.rotation.x = -Math.PI / 2;
+    upperSpringPool.position.set(SPRING.x, SPRING.waterY, SPRING.z);
+    upperSpringPool.receiveShadow = true;
+    scene.add(upperSpringPool);
+
+    const midLedgePool = new THREE.Mesh(new THREE.CircleGeometry(1.12, 12), poolMat);
+    midLedgePool.rotation.x = -Math.PI / 2;
+    midLedgePool.position.set(MID_LEDGE.x, MID_LEDGE.waterY, MID_LEDGE.z);
+    midLedgePool.receiveShadow = true;
+    scene.add(midLedgePool);
+
+    // Two cascading waterfall chutes
+    const wfTopStart = new THREE.Vector3(3.05, SPRING.waterY + 0.04, 0.52);
+    const wfTopEnd = new THREE.Vector3(3.98, MID_LEDGE.waterY - 0.05, 1.48);
+    const wfBotStart = new THREE.Vector3(4.32, MID_LEDGE.waterY + 0.04, 1.82);
+    const wfBotEnd = new THREE.Vector3(LAGOON_SPLASH.x, -0.05, LAGOON_SPLASH.z);
+
+    createWaterfallRibbon(wfTopStart, wfTopEnd, 1.35, 1.65);
+    createWaterfallRibbon(wfBotStart, wfBotEnd, 1.55, 2.05);
+
+    // Instanced falling water droplets
+    const DROP_COUNT = 54;
+    const dropGeo = new THREE.IcosahedronGeometry(0.11, 0);
+    const dropMat = new THREE.MeshStandardMaterial({
+      color: 0xdffeff,
+      emissive: 0x266b78,
+      emissiveIntensity: 0.35,
+      roughness: 0.25,
+      flatShading: true,
+    });
+    const dropInstanced = new THREE.InstancedMesh(dropGeo, dropMat, DROP_COUNT);
+    dropInstanced.renderOrder = 4;
+    scene.add(dropInstanced);
+
+    const dropData = [];
+    const wfRng = createRNG(88123);
+    for (let i = 0; i < DROP_COUNT; i++) {
+      const upper = i < 24;
+      dropData.push({
+        upper,
+        phase: wfRng(),
+        speed: 0.85 + wfRng() * 0.55,
+        side: (wfRng() - 0.5) * (upper ? 1.1 : 1.55),
+        scale: 0.65 + wfRng() * 0.85,
+      });
+    }
+
+    // Instanced rising waterfall mist puffs
+    const MIST_COUNT = 34;
+    const mistGeo = new THREE.DodecahedronGeometry(0.42, 0);
+    const mistMat = new THREE.MeshStandardMaterial({
+      color: 0xf0ffff,
+      roughness: 0.95,
+      flatShading: true,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+    });
+    const mistInstanced = new THREE.InstancedMesh(mistGeo, mistMat, MIST_COUNT);
+    mistInstanced.renderOrder = 5;
+    scene.add(mistInstanced);
+
+    const mistData = [];
+    for (let i = 0; i < MIST_COUNT; i++) {
+      const isMid = i < 10;
+      mistData.push({
+        baseX: isMid ? MID_LEDGE.x + 0.2 : LAGOON_SPLASH.x,
+        baseY: isMid ? MID_LEDGE.waterY + 0.1 : 0.22,
+        baseZ: isMid ? MID_LEDGE.z + 0.2 : LAGOON_SPLASH.z,
+        phase: wfRng(),
+        speed: 0.28 + wfRng() * 0.22,
+        ang: wfRng() * Math.PI * 2,
+        spread: isMid ? 0.8 : 1.75,
+        rise: isMid ? 1.5 : 2.35,
+        baseScale: isMid ? 0.55 + wfRng() * 0.45 : 0.85 + wfRng() * 0.75,
+      });
+    }
+
+    // Expanding concentric lagoon splash rings
+    const splashRings = [];
+    const splashRingGeo = new THREE.RingGeometry(0.75, 0.96, 18);
+    splashRingGeo.rotateX(-Math.PI / 2);
+    for (let i = 0; i < 4; i++) {
+      const rm = new THREE.MeshBasicMaterial({
+        color: 0xf0ffff,
+        transparent: true,
+        opacity: 0.65,
+        depthWrite: false,
+      });
+      const ring = new THREE.Mesh(splashRingGeo, rm);
+      ring.position.set(LAGOON_SPLASH.x, 0.08, LAGOON_SPLASH.z);
+      ring.renderOrder = 4;
+      scene.add(ring);
+      splashRings.push({ mesh: ring, mat: rm, phase: i / 4 });
+    }
+
+    // Arched Wooden Footbridge spanning the upper mountain spring outflow
+    function buildFootbridge() {
+      const bridgeGroup = new THREE.Group();
+      const bx = 2.68;
+      const bz = 0.16;
+      const by = SPRING.waterY + 0.16;
+      bridgeGroup.position.set(bx, by, bz);
+      // Span perpendicular to the stream (stream runs along +45 deg, so bridge faces -45 deg)
+      bridgeGroup.rotation.y = Math.PI * 0.25;
+
+      const woodMat = new THREE.MeshStandardMaterial({
+        color: 0x8b5a34,
+        roughness: 0.88,
+        flatShading: true,
+      });
+      const darkWoodMat = new THREE.MeshStandardMaterial({
+        color: 0x5c3a21,
+        roughness: 0.9,
+        flatShading: true,
+      });
+
+      const plankCount = 9;
+      const span = 3.1;
+      for (let i = 0; i < plankCount; i++) {
+        const t = i / (plankCount - 1) - 0.5;
+        const archY = Math.cos(t * Math.PI) * 0.42;
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.09, 1.05), woodMat);
+        plank.position.set(t * span, archY, 0);
+        plank.rotation.z = -Math.sin(t * Math.PI) * 0.34;
+        plank.castShadow = true;
+        plank.receiveShadow = true;
+        bridgeGroup.add(plank);
+      }
+
+      // Posts and handrails on both sides
+      for (const side of [-0.48, 0.48]) {
+        const postXs = [-1.45, -0.5, 0.5, 1.45];
+        for (let i = 0; i < postXs.length; i++) {
+          const px = postXs[i];
+          const t = px / span;
+          const archY = Math.cos(t * Math.PI) * 0.42;
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.72, 0.1), darkWoodMat);
+          post.position.set(px, archY + 0.32, side);
+          post.castShadow = true;
+          bridgeGroup.add(post);
+        }
+        // Simple segmented handrail
+        for (let i = 0; i < postXs.length - 1; i++) {
+          const x0 = postXs[i], x1 = postXs[i + 1];
+          const y0 = Math.cos((x0 / span) * Math.PI) * 0.42 + 0.62;
+          const y1 = Math.cos((x1 / span) * Math.PI) * 0.42 + 0.62;
+          const len = Math.hypot(x1 - x0, y1 - y0);
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.06, 0.06), darkWoodMat);
+          rail.position.set((x0 + x1) * 0.5, (y0 + y1) * 0.5, side);
+          rail.rotation.z = Math.atan2(y1 - y0, x1 - x0);
+          rail.castShadow = true;
+          bridgeGroup.add(rail);
+        }
+      }
+
+      scene.add(bridgeGroup);
+    }
+
+    buildFootbridge();
+
+    // =========================================================================
+    // 10. WOODEN PIER, SWAYING LANTERN & BOBBING ROWBOAT
+    // =========================================================================
+    let lanternPivot;
+    let lanternGlowMat;
+    let rowboatGroup;
+    const boatAnchor = { x: 2.3, z: 18.6 };
+    let ropeLine;
+
+    function buildPierAndBoat() {
+      // Find exact south-southwest beach shoreline along direction (0.28, 0.96)
+      const dirX = 0.28;
+      const dirZ = 0.96;
+      const startX = -1.9;
+      const startZ = 10.5;
+
+      // Advance until height ~ 0.65 for clean dry-beach entry
+      let entryDist = 0;
+      for (let d = 0; d < 6; d += 0.15) {
+        const h = getTerrainHeight(startX + dirX * d, startZ + dirZ * d);
+        if (h <= 0.68) {
+          entryDist = Math.max(0, d - 0.5);
+          break;
+        }
+      }
+
+      const pierOriginX = startX + dirX * entryDist;
+      const pierOriginZ = startZ + dirZ * entryDist;
+      const pierLen = 8.4;
+      const pierWidth = 2.05;
+      const deckY = 0.88;
+      const yaw = Math.atan2(dirX, dirZ);
+
+      const pierGroup = new THREE.Group();
+      pierGroup.position.set(pierOriginX, 0, pierOriginZ);
+      pierGroup.rotation.y = yaw;
+
+      const plankPalette = [0x9c6e44, 0x8e623c, 0xa87a4e, 0x815734];
+      const plankMats = plankPalette.map(
+        (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.88, flatShading: true })
+      );
+      const pilingMat = new THREE.MeshStandardMaterial({ color: 0x5c3d24, roughness: 0.92, flatShading: true });
+      const ropeMat = new THREE.MeshStandardMaterial({ color: 0xc9b07e, roughness: 0.95, flatShading: true });
+
+      const rng = createRNG(55109);
+
+      // Side longitudinal stringer beams
+      for (const sx of [-pierWidth * 0.42, pierWidth * 0.42]) {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, pierLen), pilingMat);
+        beam.position.set(sx, deckY - 0.12, pierLen * 0.5);
+        beam.castShadow = true;
+        beam.receiveShadow = true;
+        pierGroup.add(beam);
+      }
+
+      // Individual rustic wooden deck planks
+      const plankCount = 24;
+      for (let i = 0; i < plankCount; i++) {
+        const z = (i + 0.5) * (pierLen / plankCount);
+        const w = pierWidth + (rng() - 0.5) * 0.14;
+        const plank = new THREE.Mesh(
+          new THREE.BoxGeometry(w, 0.09, pierLen / plankCount - 0.065),
+          plankMats[i % plankMats.length]
+        );
+        plank.position.set((rng() - 0.5) * 0.05, deckY + (rng() - 0.5) * 0.018, z);
+        plank.rotation.y = (rng() - 0.5) * 0.03;
+        plank.castShadow = true;
+        plank.receiveShadow = true;
+        pierGroup.add(plank);
+      }
+
+      // Wooden support pilings anchored deep into seabed + rope wraps
+      const pilingZs = [0.6, 2.5, 4.4, 6.3, 8.0];
+      for (let i = 0; i < pilingZs.length; i++) {
+        const pz = pilingZs[i];
+        for (const sx of [-pierWidth * 0.48, pierWidth * 0.48]) {
+          const wx = pierOriginX + Math.sin(yaw) * pz + Math.cos(yaw) * sx;
+          const wz = pierOriginZ + Math.cos(yaw) * pz - Math.sin(yaw) * sx;
+          const bedY = Math.min(getTerrainHeight(wx, wz) - 0.7, -2.0);
+          const topY = i === pilingZs.length - 1 || i === 2 ? deckY + 0.72 : deckY + 0.42;
+          const h = topY - bedY;
+
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, h, 7), pilingMat);
+          post.position.set(sx, bedY + h * 0.5, pz);
+          post.castShadow = true;
+          post.receiveShadow = true;
+          pierGroup.add(post);
+
+          if (i === pilingZs.length - 1 || i === 2) {
+            const ropeRing = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.035, 5, 10), ropeMat);
+            ropeRing.rotation.x = Math.PI / 2;
+            ropeRing.position.set(sx, topY - 0.22, pz);
+            pierGroup.add(ropeRing);
+          }
+        }
+      }
+
+      // Pier-end curved wooden lantern pole + gently swaying hanging lantern
+      const poleX = -pierWidth * 0.48;
+      const poleZ = 8.0;
+      const tallPole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 2.45, 7), pilingMat);
+      tallPole.position.set(poleX, deckY + 1.22, poleZ);
+      tallPole.castShadow = true;
+      pierGroup.add(tallPole);
+
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.08, 0.08), pilingMat);
+      arm.position.set(poleX + 0.34, deckY + 2.34, poleZ);
+      arm.castShadow = true;
+      pierGroup.add(arm);
+
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.06, 0.06), pilingMat);
+      brace.position.set(poleX + 0.2, deckY + 2.1, poleZ);
+      brace.rotation.z = Math.PI * 0.25;
+      pierGroup.add(brace);
+
+      lanternPivot = new THREE.Group();
+      lanternPivot.position.set(poleX + 0.66, deckY + 2.3, poleZ);
+      pierGroup.add(lanternPivot);
+
+      const ironMat = new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.6, metalness: 0.5, flatShading: true });
+      const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.28, 5), ironMat);
+      chain.position.y = -0.14;
+      lanternPivot.add(chain);
+
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.14, 6), ironMat);
+      cap.position.y = -0.32;
+      cap.castShadow = true;
+      lanternPivot.add(cap);
+
+      lanternGlowMat = new THREE.MeshStandardMaterial({
+        color: 0xffe49e,
+        emissive: 0xffa630,
+        emissiveIntensity: 1.4,
+        roughness: 0.2,
+        flatShading: true,
+      });
+      const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.1, 0.28, 6), lanternGlowMat);
+      glass.position.y = -0.5;
+      lanternPivot.add(glass);
+
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.07, 6), ironMat);
+      base.position.y = -0.66;
+      base.castShadow = true;
+      lanternPivot.add(base);
+
+      // Small crates near pier entrance
+      const crateMat = new THREE.MeshStandardMaterial({ color: 0xab7b47, roughness: 0.88, flatShading: true });
+      const crate1 = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.52, 0.54), crateMat);
+      crate1.position.set(0.55, deckY + 0.3, 1.35);
+      crate1.rotation.y = 0.24;
+      crate1.castShadow = true;
+      crate1.receiveShadow = true;
+      pierGroup.add(crate1);
+
+      scene.add(pierGroup);
+
+      // Update pier lantern world light position
+      pierGroup.updateMatrixWorld(true);
+      const lanternWorldPos = new THREE.Vector3(0, -0.5, 0);
+      lanternPivot.localToWorld(lanternWorldPos);
+      lanternLight.position.copy(lanternWorldPos);
+
+      // --- Handcrafted Low-Poly Wooden Rowboat ---
+      const bollardWorld = new THREE.Vector3(pierWidth * 0.48, deckY + 0.5, 8.0);
+      pierGroup.localToWorld(bollardWorld);
+
+      boatAnchor.x = bollardWorld.x + 2.35;
+      boatAnchor.z = bollardWorld.z + 1.15;
+
+      rowboatGroup = new THREE.Group();
+      rowboatGroup.position.set(boatAnchor.x, 0.06, boatAnchor.z);
+      rowboatGroup.rotation.y = -0.45;
+
+      const hullMat = new THREE.MeshStandardMaterial({ color: 0x9b5a34, roughness: 0.82, flatShading: true });
+      const hullTrimMat = new THREE.MeshStandardMaterial({ color: 0xdfb98a, roughness: 0.8, flatShading: true });
+      const hullStripeMat = new THREE.MeshStandardMaterial({ color: 0x2a7d8a, roughness: 0.78, flatShading: true });
+
+      // Faceted tapered boat hull (built from scaled & pinched box segments)
+      const hullMain = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.46, 0.44, 6), hullMat);
+      hullMain.scale.set(1.0, 1.0, 2.05);
+      hullMain.position.y = 0.14;
+      hullMain.castShadow = true;
+      hullMain.receiveShadow = true;
+      rowboatGroup.add(hullMain);
+
+      // Painted turquoise waterline stripe
+      const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.70, 0.62, 0.12, 6), hullStripeMat);
+      stripe.scale.set(1.0, 1.0, 2.05);
+      stripe.position.y = 0.28;
+      rowboatGroup.add(stripe);
+
+      // Raised inner floorboard (stays cleanly above ocean plane)
+      const floor = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.08, 6), hullTrimMat);
+      floor.scale.set(0.96, 1.0, 1.9);
+      floor.position.y = 0.26;
+      floor.receiveShadow = true;
+      rowboatGroup.add(floor);
+
+      // Two wooden seats
+      for (const sz of [-0.42, 0.32]) {
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.06, 0.24), hullTrimMat);
+        seat.position.set(0, 0.36, sz);
+        seat.castShadow = true;
+        seat.receiveShadow = true;
+        rowboatGroup.add(seat);
+      }
+
+      // Pair of resting wooden oars
+      for (const side of [-1, 1]) {
+        const oarShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.45, 5), hullTrimMat);
+        oarShaft.rotation.x = Math.PI / 2;
+        oarShaft.rotation.z = side * 0.12;
+        oarShaft.position.set(side * 0.34, 0.4, -0.05);
+        oarShaft.castShadow = true;
+        rowboatGroup.add(oarShaft);
+
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.025, 0.36), hullStripeMat);
+        blade.position.set(side * 0.42, 0.4, 0.65);
+        rowboatGroup.add(blade);
+      }
+
+      scene.add(rowboatGroup);
+
+      // Mooring rope connecting pier bollard to boat bow
+      const ropePts = [];
+      for (let i = 0; i <= 10; i++) ropePts.push(new THREE.Vector3());
+      const ropeGeo = new THREE.BufferGeometry().setFromPoints(ropePts);
+      ropeLine = new THREE.Line(ropeGeo, new THREE.LineBasicMaterial({ color: 0xcab080 }));
+      ropeLine.userData.bollardWorld = bollardWorld;
+      scene.add(ropeLine);
+    }
+
+    buildPierAndBoat();
+
+    // =========================================================================
+    // 11. HILLTOP CAMPSITE: COZY WOODEN CABIN & CRACKLING CAMPFIRE
+    // =========================================================================
+    let cabinWindowMat;
+    const flameCones = [];
+    const campfireCenter = new THREE.Vector3(CAMP.x + 1.85, 0, CAMP.z + 1.35);
+
+    function buildCampsite() {
+      const hutX = CAMP.x - 0.65;
+      const hutZ = CAMP.z - 0.55;
+      const hutY = getTerrainHeight(hutX, hutZ);
+
+      const hutGroup = new THREE.Group();
+      hutGroup.position.set(hutX, hutY, hutZ);
+      hutGroup.rotation.y = 0.62; // Facing out toward bay & campfire
+
+      const timberMat = new THREE.MeshStandardMaterial({ color: 0x8d5b35, roughness: 0.88, flatShading: true });
+      const darkTimberMat = new THREE.MeshStandardMaterial({ color: 0x56351f, roughness: 0.92, flatShading: true });
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xc89a64, roughness: 0.86, flatShading: true });
+      const thatchMat = new THREE.MeshStandardMaterial({ color: 0xd4a44a, roughness: 0.94, flatShading: true });
+      const thatchDarkMat = new THREE.MeshStandardMaterial({ color: 0xb38232, roughness: 0.94, flatShading: true });
+      cabinWindowMat = new THREE.MeshStandardMaterial({
+        color: 0xffdf96,
+        emissive: 0xff9b2f,
+        emissiveIntensity: 0.8,
+        roughness: 0.3,
+        flatShading: true,
+      });
+
+      // Foundation stilts anchored into terrain + wooden porch deck
+      for (const sx of [-1.25, 1.25]) {
+        for (const sz of [-1.1, 1.35]) {
+          const stilt = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.3, 0.2), darkTimberMat);
+          stilt.position.set(sx, -0.28, sz);
+          stilt.castShadow = true;
+          hutGroup.add(stilt);
+        }
+      }
+
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.18, 2.85), timberMat);
+      deck.position.set(0, 0.32, 0.14);
+      deck.castShadow = true;
+      deck.receiveShadow = true;
+      hutGroup.add(deck);
+
+      // Cabin body
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.65, 2.05), wallMat);
+      body.position.set(0, 1.22, -0.18);
+      body.castShadow = true;
+      body.receiveShadow = true;
+      hutGroup.add(body);
+
+      // Corner timber beams
+      for (const sx of [-1.18, 1.18]) {
+        for (const sz of [-1.2, 0.85]) {
+          const beam = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.72, 0.16), darkTimberMat);
+          beam.position.set(sx, 1.24, sz);
+          beam.castShadow = true;
+          hutGroup.add(beam);
+        }
+      }
+
+      // Porch pillars
+      for (const sx of [-1.15, 1.15]) {
+        const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.68, 6), darkTimberMat);
+        pillar.position.set(sx, 1.22, 1.38);
+        pillar.castShadow = true;
+        hutGroup.add(pillar);
+      }
+
+      // Pitched multi-layered thatched roof (4-sided hipped cone + ridge cap)
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(2.55, 1.55, 4), thatchMat);
+      roof.rotation.y = Math.PI / 4;
+      roof.scale.set(1.02, 1.0, 1.12);
+      roof.position.set(0, 2.74, 0.08);
+      roof.castShadow = true;
+      roof.receiveShadow = true;
+      hutGroup.add(roof);
+
+      const roofRim = new THREE.Mesh(new THREE.ConeGeometry(2.68, 0.45, 4), thatchDarkMat);
+      roofRim.rotation.y = Math.PI / 4;
+      roofRim.scale.set(1.02, 1.0, 1.12);
+      roofRim.position.set(0, 2.15, 0.08);
+      roofRim.castShadow = true;
+      hutGroup.add(roofRim);
+
+      // Warm door & glowing windows
+      const door = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.22, 0.08), darkTimberMat);
+      door.position.set(-0.32, 1.02, 0.86);
+      hutGroup.add(door);
+
+      const winFront = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.56, 0.08), cabinWindowMat);
+      winFront.position.set(0.56, 1.28, 0.86);
+      hutGroup.add(winFront);
+
+      const winSide = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.56, 0.62), cabinWindowMat);
+      winSide.position.set(1.19, 1.28, -0.15);
+      hutGroup.add(winSide);
+
+      // Small stone chimney
+      const chimneyMat = new THREE.MeshStandardMaterial({ color: 0x5c6068, roughness: 0.92, flatShading: true });
+      const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.35, 0.46), chimneyMat);
+      chimney.position.set(-0.68, 2.75, -0.68);
+      chimney.castShadow = true;
+      hutGroup.add(chimney);
+
+      scene.add(hutGroup);
+
+      // --- Crackling Beach/Hilltop Campfire ---
+      const fireY = getTerrainHeight(campfireCenter.x, campfireCenter.z);
+      campfireCenter.y = fireY;
+      campfireLight.position.set(campfireCenter.x, fireY + 0.95, campfireCenter.z);
+
+      const fireGroup = new THREE.Group();
+      fireGroup.position.set(campfireCenter.x, fireY, campfireCenter.z);
+
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0x555961, roughness: 0.92, flatShading: true });
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2;
+        const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), stoneMat);
+        st.scale.set(1.15, 0.72, 0.95);
+        st.position.set(Math.cos(a) * 0.68, 0.08, Math.sin(a) * 0.68);
+        st.rotation.set(i * 0.5, a, 0.3);
+        st.castShadow = true;
+        st.receiveShadow = true;
+        fireGroup.add(st);
+      }
+
+      // Crossed firewood logs
+      const logMat = new THREE.MeshStandardMaterial({ color: 0x4b2f1c, roughness: 0.95, flatShading: true });
+      for (let i = 0; i < 4; i++) {
+        const log = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 1.05, 6), logMat);
+        log.rotation.z = Math.PI * 0.42;
+        log.rotation.y = (i / 4) * Math.PI + 0.2;
+        log.position.y = 0.16;
+        log.castShadow = true;
+        fireGroup.add(log);
+      }
+
+      // Layered animated low-poly flame cones
+      const flameSpecs = [
+        { r: 0.34, h: 0.95, color: 0xff4c12, emissive: 0xff3b00, x: 0, z: 0, phase: 0.0 },
+        { r: 0.25, h: 0.78, color: 0xff9a1f, emissive: 0xff7b00, x: 0.1, z: -0.06, phase: 1.7 },
+        { r: 0.17, h: 0.58, color: 0xfff08a, emissive: 0xffcc33, x: -0.06, z: 0.08, phase: 3.1 },
+      ];
+      for (const spec of flameSpecs) {
+        const fm = new THREE.MeshStandardMaterial({
+          color: spec.color,
+          emissive: spec.emissive,
+          emissiveIntensity: 2.2,
+          roughness: 0.4,
+          flatShading: true,
+        });
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(spec.r, spec.h, 5), fm);
+        cone.position.set(spec.x, spec.h * 0.48 + 0.12, spec.z);
+        fireGroup.add(cone);
+        flameCones.push({ mesh: cone, baseY: cone.position.y, phase: spec.phase });
+      }
+
+      // Two rustic log benches beside the fire
+      for (let i = 0; i < 2; i++) {
+        const ang = i === 0 ? 0.95 : -0.45;
+        const bench = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 1.65, 7), timberMat);
+        bench.rotation.z = Math.PI / 2;
+        bench.rotation.y = ang + Math.PI / 2;
+        bench.position.set(Math.cos(ang) * 1.85, 0.14, Math.sin(ang) * 1.85);
+        bench.castShadow = true;
+        bench.receiveShadow = true;
+        fireGroup.add(bench);
+      }
+
+      scene.add(fireGroup);
+    }
+
+    buildCampsite();
+
+    // Instanced rising campfire embers
+    const EMBER_COUNT = 26;
+    const campEmberGeo = new THREE.OctahedronGeometry(0.065, 0);
+    const campEmberMat = new THREE.MeshBasicMaterial({ color: 0xffb347 });
+    const campEmberInstanced = new THREE.InstancedMesh(campEmberGeo, campEmberMat, EMBER_COUNT);
+    scene.add(campEmberInstanced);
+
+    const campEmbers = [];
+    const emberRng = createRNG(3301);
+    for (let i = 0; i < EMBER_COUNT; i++) {
+      campEmbers.push({
+        phase: emberRng(),
+        speed: 0.34 + emberRng() * 0.35,
+        radius: 0.12 + emberRng() * 0.48,
+        angle: emberRng() * Math.PI * 2,
+        height: 1.8 + emberRng() * 2.4,
+      });
+    }
+
+    // =========================================================================
+    // 12. ANCIENT CLIFFTOP BEACON & CARVED STONE SHRINE
+    // =========================================================================
+    let beaconCrystal;
+    let beaconRing;
+    let crystalMat;
+
+    function buildAncientShrine() {
+      const sy = getTerrainHeight(SHRINE.x, SHRINE.z);
+      const shrineGroup = new THREE.Group();
+      shrineGroup.position.set(SHRINE.x, sy, SHRINE.z);
+
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0x737d84, roughness: 0.88, flatShading: true });
+      const mossStoneMat = new THREE.MeshStandardMaterial({ color: 0x5c7366, roughness: 0.9, flatShading: true });
+      const runeMat = new THREE.MeshStandardMaterial({
+        color: 0x5cf7ec,
+        emissive: 0x20e3d6,
+        emissiveIntensity: 1.5,
+        roughness: 0.25,
+        flatShading: true,
+      });
+
+      // Stepped stone foundation anchored into cliff
+      const plinthBase = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.75, 1.5, 8), mossStoneMat);
+      plinthBase.position.y = -0.35;
+      plinthBase.castShadow = true;
+      plinthBase.receiveShadow = true;
+      shrineGroup.add(plinthBase);
+
+      const plinthTop = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.98, 0.38, 8), stoneMat);
+      plinthTop.position.y = 0.56;
+      plinthTop.castShadow = true;
+      plinthTop.receiveShadow = true;
+      shrineGroup.add(plinthTop);
+
+      // Central altar pedestal
+      const altar = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.72, 0.85, 6), stoneMat);
+      altar.position.y = 1.15;
+      altar.castShadow = true;
+      altar.receiveShadow = true;
+      shrineGroup.add(altar);
+
+      // 4 weathered carved obelisk pillars (one slightly tilted for ancient mystery)
+      for (let i = 0; i < 4; i++) {
+        const ang = (i / 4) * Math.PI * 2 + Math.PI * 0.25;
+        const h = i === 2 ? 2.15 : 2.95 + (i % 2) * 0.25;
+        const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, h, 5), stoneMat);
+        pillar.position.set(Math.cos(ang) * 1.48, 0.68 + h * 0.5, Math.sin(ang) * 1.48);
+        if (i === 2) {
+          pillar.rotation.z = 0.14;
+          pillar.rotation.x = -0.09;
+        }
+        pillar.castShadow = true;
+        pillar.receiveShadow = true;
+        shrineGroup.add(pillar);
+
+        // Glowing carved rune band
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.16, 5), runeMat);
+        band.position.set(pillar.position.x, 1.85, pillar.position.z);
+        shrineGroup.add(band);
+      }
+
+      // Floating glowing Beacon Crystal
+      crystalMat = new THREE.MeshStandardMaterial({
+        color: 0x7ffcf6,
+        emissive: 0x1ee6dc,
+        emissiveIntensity: 1.8,
+        roughness: 0.15,
+        metalness: 0.1,
+        flatShading: true,
+      });
+      beaconCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.54, 0), crystalMat);
+      beaconCrystal.scale.set(0.75, 1.55, 0.75);
+      beaconCrystal.position.y = 2.65;
+      beaconCrystal.castShadow = true;
+      shrineGroup.add(beaconCrystal);
+
+      beaconRing = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.045, 5, 16), runeMat);
+      beaconRing.position.y = 2.65;
+      beaconRing.rotation.x = Math.PI * 0.42;
+      shrineGroup.add(beaconRing);
+
+      scene.add(shrineGroup);
+      crystalLight.position.set(SHRINE.x, sy + 2.8, SHRINE.z);
+    }
+
+    buildAncientShrine();
+
+    // =========================================================================
+    // 13. SWAYING PALM TREES, CLIFF PINES, ROCKS, SHRUBS & TROPICAL FLOWERS
+    // =========================================================================
+    // Utility to merge an array of non-indexed BufferGeometries with vertex colors
+    function mergeColoredGeometries(geos) {
+      let totalVerts = 0;
+      for (const g of geos) totalVerts += g.attributes.position.count;
+      const pos = new Float32Array(totalVerts * 3);
+      const norm = new Float32Array(totalVerts * 3);
+      const col = new Float32Array(totalVerts * 3);
+      let offset = 0;
+      for (const g of geos) {
+        const p = g.attributes.position.array;
+        const n = g.attributes.normal.array;
+        const c = g.attributes.color.array;
+        pos.set(p, offset);
+        norm.set(n, offset);
+        col.set(c, offset);
+        offset += p.length;
+        g.dispose();
+      }
+      const merged = new THREE.BufferGeometry();
+      merged.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      merged.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
+      merged.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      return merged;
+    }
+
+    function paintGeo(geo, hexColor) {
+      const nonIdx = geo.index ? geo.toNonIndexed() : geo.clone();
+      if (!nonIdx.attributes.normal) nonIdx.computeVertexNormals();
+      const count = nonIdx.attributes.position.count;
+      const colors = new Float32Array(count * 3);
+      const c = new THREE.Color(hexColor);
+      for (let i = 0; i < count; i++) {
+        colors[i * 3] = c.r;
+        colors[i * 3 + 1] = c.g;
+        colors[i * 3 + 2] = c.b;
+      }
+      nonIdx.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      return nonIdx;
+    }
+
+    // Build reusable low-poly palm crown geometry (fanned arched fronds + coconuts)
+    function createPalmCrownGeometry() {
+      const parts = [];
+      const frondCount = 8;
+      const frondColors = [0x3ea842, 0x4bb847, 0x2f8f3b, 0x5bc24d];
+
+      for (let i = 0; i < frondCount; i++) {
+        const ang = (i / frondCount) * Math.PI * 2 + (i % 2) * 0.14;
+        const layerTilt = i % 2 === 0 ? 0.24 : 0.48;
+        const frondLen = i % 2 === 0 ? 2.25 : 1.95;
+
+        // 3 articulated arched low-poly segments per frond
+        let curR = 0.06;
+        let curY = 0.12;
+        for (let s = 0; s < 3; s++) {
+          const segLen = frondLen * (s === 0 ? 0.34 : s === 1 ? 0.36 : 0.32);
+          const segW = s === 0 ? 0.44 : s === 1 ? 0.52 : 0.26;
+          const droop = layerTilt + s * 0.36;
+
+          const blade = new THREE.ConeGeometry(segW * 0.52, segLen, 4);
+          blade.scale(1.0, 1.0, 0.26);
+          blade.rotateX(Math.PI * 0.5 + droop);
+          blade.rotateY(ang);
+          const midR = curR + Math.cos(droop) * segLen * 0.46;
+          const midY = curY - Math.sin(droop) * segLen * 0.46;
+          blade.translate(Math.sin(ang) * midR, midY, Math.cos(ang) * midR);
+          parts.push(paintGeo(blade, frondColors[(i + s) % frondColors.length]));
+
+          curR += Math.cos(droop) * segLen * 0.86;
+          curY -= Math.sin(droop) * segLen * 0.86;
+        }
+      }
+
+      // 3 coconuts tucked under the fronds
+      for (let c = 0; c < 3; c++) {
+        const ca = (c / 3) * Math.PI * 2 + 0.5;
+        const coco = new THREE.DodecahedronGeometry(0.16, 0);
+        coco.translate(Math.cos(ca) * 0.24, -0.12, Math.sin(ca) * 0.24);
+        parts.push(paintGeo(coco, 0x6b4226));
+      }
+
+      return mergeColoredGeometries(parts);
+    }
+
+    // Build reusable low-poly cliff pine geometry
+    function createPineGeometry() {
+      const parts = [];
+      const trunk = new THREE.CylinderGeometry(0.12, 0.2, 1.15, 6);
+      trunk.translate(0, 0.52, 0);
+      parts.push(paintGeo(trunk, 0x5c3c24));
+
+      const tiers = [
+        { r: 1.05, h: 1.45, y: 1.45, col: 0x266341 },
+        { r: 0.84, h: 1.35, y: 2.25, col: 0x2f754c },
+        { r: 0.56, h: 1.15, y: 2.95, col: 0x3b8a58 },
+      ];
+      for (const t of tiers) {
+        const cone = new THREE.ConeGeometry(t.r, t.h, 7);
+        cone.translate(0, t.y, 0);
+        parts.push(paintGeo(cone, t.col));
+      }
+      return mergeColoredGeometries(parts);
+    }
+
+    const palmCrownsData = [];
+    let palmCrownInstanced;
+    const pineData = [];
+    let pineInstanced;
+
+    function isClearOfLandmarks(x, z, pad = 0) {
+      if (Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 6.4 + pad) return false;
+      if (Math.hypot(x - SHRINE.x, z - SHRINE.z) < 3.4 + pad) return false;
+      if (Math.hypot(x - CAMP.x, z - CAMP.z) < 3.6 + pad) return false;
+      if (Math.hypot(x - SPRING.x, z - SPRING.z) < 2.8 + pad) return false;
+      if (Math.hypot(x - MID_LEDGE.x, z - MID_LEDGE.z) < 2.4 + pad) return false;
+      if (Math.hypot(x - LAGOON_SPLASH.x, z - LAGOON_SPLASH.z) < 3.0 + pad) return false;
+      // Keep pier approach clear
+      if (Math.hypot(x - (-1.4), z - 12.2) < 2.9 + pad) return false;
+      return true;
+    }
+
+    function buildFloraAndRocks() {
+      const rng = createRNG(90210);
+
+      // --- 1. Curved Swaying Palm Trees ---
+      const trunkGeos = [];
+      const barkLight = 0x8f623c;
+      const barkDark = 0x744d2e;
+
+      const palmPlacements = [];
+      // Hand-picked hero palm spots around beach, lagoon, and campsite + procedural scatter
+      const heroPalms = [
+        [2.6, 8.8], [4.1, 9.6], [10.4, 2.2], [11.6, 0.2], [9.2, 1.4],
+        [-4.2, 10.6], [-5.8, 9.8], [-10.8, 5.2], [-11.4, 8.2], [-6.0, 4.2],
+        [0.4, 8.2], [12.4, 4.4], [-2.5, 8.9], [7.8, -1.6], [11.8, -2.5],
+      ];
+
+      for (const [px, pz] of heroPalms) {
+        const py = getTerrainHeight(px, pz);
+        if (py > 0.45 && py < 4.4 && getTerrainSlope(px, pz) < 0.65 && isClearOfLandmarks(px, pz, -0.4)) {
+          palmPlacements.push([px, py, pz]);
+        }
+      }
+
+      let attempts = 0;
+      while (palmPlacements.length < 26 && attempts < 500) {
+        attempts++;
+        const ang = rng() * Math.PI * 2;
+        const rad = 6.0 + rng() * 11.5;
+        const px = Math.cos(ang) * rad;
+        const pz = Math.sin(ang) * rad;
+        const py = getTerrainHeight(px, pz);
+        if (py < 0.55 || py > 4.1) continue;
+        if (getTerrainSlope(px, pz) > 0.54) continue;
+        if (!isClearOfLandmarks(px, pz, 0.2)) continue;
+
+        let tooClose = false;
+        for (const p of palmPlacements) {
+          if (Math.hypot(p[0] - px, p[2] - pz) < 2.25) {
+            tooClose = true;
+            break;
+          }
+        }
+        if (!tooClose) palmPlacements.push([px, py, pz]);
+      }
+
+      for (let i = 0; i < palmPlacements.length; i++) {
+        const [px, py, pz] = palmPlacements[i];
+        const height = 3.4 + rng() * 2.1;
+        const scale = 0.82 + rng() * 0.36;
+        // Lean gently outward toward the ocean for natural tropical silhouette
+        const leanAng = Math.atan2(pz, px) + (rng() - 0.5) * 1.1;
+        const leanAmt = 0.65 + rng() * 0.95;
+
+        const segs = 6;
+        let curX = px;
+        let curY = py - 0.22;
+        let curZ = pz;
+        let topTiltX = 0;
+        let topTiltZ = 0;
+
+        for (let s = 0; s < segs; s++) {
+          const t0 = s / segs;
+          const t1 = (s + 1) / segs;
+          const rBot = lerp(0.24, 0.09, t0) * scale;
+          const rTop = lerp(0.24, 0.09, t1) * scale;
+          const dx = Math.cos(leanAng) * leanAmt * (t1 * t1 - t0 * t0);
+          const dz = Math.sin(leanAng) * leanAmt * (t1 * t1 - t0 * t0);
+          const dy = height / segs;
+
+          const segLen = Math.hypot(dx, dy, dz);
+          const cyl = new THREE.CylinderGeometry(rTop, rBot, segLen * 1.06, 6);
+          const dir = new THREE.Vector3(dx, dy, dz).normalize();
+          const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+          cyl.applyQuaternion(quat);
+          cyl.translate(curX + dx * 0.5, curY + dy * 0.5, curZ + dz * 0.5);
+          trunkGeos.push(paintGeo(cyl, s % 2 === 0 ? barkLight : barkDark));
+
+          curX += dx;
+          curY += dy;
+          curZ += dz;
+          if (s === segs - 1) {
+            topTiltX = dx / segLen;
+            topTiltZ = dz / segLen;
+          }
+        }
+
+        palmCrownsData.push({
+          x: curX,
+          y: curY,
+          z: curZ,
+          scale,
+          rotY: rng() * Math.PI * 2,
+          tiltZ: -topTiltX * 0.35,
+          tiltX: topTiltZ * 0.35,
+          phase: px * 0.24 + pz * 0.19 + rng() * 1.2,
+        });
+      }
+
+      const mergedTrunks = mergeColoredGeometries(trunkGeos);
+      const trunkMat = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.92,
+        flatShading: true,
+      });
+      const trunksMesh = new THREE.Mesh(mergedTrunks, trunkMat);
+      trunksMesh.castShadow = true;
+      trunksMesh.receiveShadow = true;
+      scene.add(trunksMesh);
+
+      const crownGeo = createPalmCrownGeometry();
+      const crownMat = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.78,
+        flatShading: true,
+      });
+      palmCrownInstanced = new THREE.InstancedMesh(crownGeo, crownMat, palmCrownsData.length);
+      palmCrownInstanced.castShadow = true;
+      palmCrownInstanced.receiveShadow = true;
+      scene.add(palmCrownInstanced);
+
+      // --- 2. Highland Cliff Pines ---
+      const pinePlacements = [];
+      attempts = 0;
+      while (pinePlacements.length < 22 && attempts < 600) {
+        attempts++;
+        const ang = rng() * Math.PI * 2;
+        const rad = 3.5 + rng() * 12.5;
+        const px = Math.cos(ang) * rad;
+        const pz = Math.sin(ang) * rad;
+        const py = getTerrainHeight(px, pz);
+        if (py < 3.4 || py > 8.6) continue;
+        if (getTerrainSlope(px, pz) > 0.74) continue;
+        if (!isClearOfLandmarks(px, pz, -0.3)) continue;
+
+        let tooClose = false;
+        for (const p of pinePlacements) {
+          if (Math.hypot(p.x - px, p.z - pz) < 1.9) {
+            tooClose = true;
+            break;
+          }
+        }
+        if (!tooClose) {
+          pinePlacements.push({
+            x: px,
+            y: py - 0.18,
+            z: pz,
+            scale: 0.75 + rng() * 0.55,
+            rotY: rng() * Math.PI * 2,
+            phase: px * 0.22 + pz * 0.25,
+          });
+        }
+      }
+
+      const pineGeo = createPineGeometry();
+      const pineMat = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.85,
+        flatShading: true,
+      });
+      pineInstanced = new THREE.InstancedMesh(pineGeo, pineMat, pinePlacements.length);
+      pineInstanced.castShadow = true;
+      pineInstanced.receiveShadow = true;
+      scene.add(pineInstanced);
+      pineData.push(...pinePlacements);
+
+      // --- 3. Mossy Boulders, Waterfall Cliff Rocks & Coastal Rocks ---
+      const rockGeo = new THREE.DodecahedronGeometry(0.72, 0);
+      const rockMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.9,
+        flatShading: true,
+      });
+      const rockSpots = [];
+      // Deliberate framing boulders around waterfall spring, mid-ledge & lagoon shore
+      const wfRocks = [
+        [2.3, 1.3, 1.2], [3.6, -0.3, 1.35], [3.3, 2.3, 1.25], [4.9, 0.8, 1.3],
+        [4.5, 3.6, 1.4], [6.2, 2.1, 1.25], [1.1, -1.6, 1.15], [3.1, -1.5, 1.1],
+      ];
+      for (const [rx, rz, sc] of wfRocks) {
+        rockSpots.push({ x: rx, y: getTerrainHeight(rx, rz) - 0.12, z: rz, sx: sc, sy: sc * 0.78, sz: sc * 0.92, mossy: true });
+      }
+      for (let i = 0; i < 64; i++) {
+        const ang = rng() * Math.PI * 2;
+        const rad = 4.5 + rng() * 14.5;
+        const rx = Math.cos(ang) * rad;
+        const rz = Math.sin(ang) * rad;
+        const ry = getTerrainHeight(rx, rz);
+        if (ry < -0.6 || ry > 11.5) continue;
+        if (Math.hypot(rx - CAMP.x, rz - CAMP.z) < 3.0) continue;
+        if (Math.hypot(rx - SHRINE.x, rz - SHRINE.z) < 2.5) continue;
+        const sc = 0.45 + rng() * 1.15;
+        rockSpots.push({
+          x: rx,
+          y: ry - sc * 0.2,
+          z: rz,
+          sx: sc * (0.8 + rng() * 0.5),
+          sy: sc * (0.55 + rng() * 0.55),
+          sz: sc * (0.8 + rng() * 0.5),
+          mossy: ry > 1.2 && ry < 6.5,
+        });
+      }
+
+      const rockInst = new THREE.InstancedMesh(rockGeo, rockMat, rockSpots.length);
+      rockInst.castShadow = true;
+      rockInst.receiveShadow = true;
+      const dummy = new THREE.Object3D();
+      const rockCol = new THREE.Color();
+      for (let i = 0; i < rockSpots.length; i++) {
+        const rk = rockSpots[i];
+        dummy.position.set(rk.x, rk.y, rk.z);
+        dummy.rotation.set(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI);
+        dummy.scale.set(rk.sx, rk.sy, rk.sz);
+        dummy.updateMatrix();
+        rockInst.setMatrixAt(i, dummy.matrix);
+        const dv = Math.hypot(rk.x - VOLCANO.x, rk.z - VOLCANO.z);
+        if (dv < 8.0 && rk.y > 4.5) {
+          rockCol.set('#44424d').offsetHSL(0, 0, (rng() - 0.5) * 0.08);
+        } else if (rk.mossy && rng() > 0.35) {
+          rockCol.set('#5a7558').offsetHSL(0, 0, (rng() - 0.5) * 0.08);
+        } else {
+          rockCol.set('#757c82').offsetHSL(0, 0, (rng() - 0.5) * 0.08);
+        }
+        rockInst.setColorAt(i, rockCol);
+      }
+      rockInst.instanceMatrix.needsUpdate = true;
+      rockInst.instanceColor.needsUpdate = true;
+      scene.add(rockInst);
+
+      // --- 4. Tropical Shrubs & Grass Tufts ---
+      const bushGeo = new THREE.DodecahedronGeometry(0.48, 0);
+      const bushMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.86,
+        flatShading: true,
+      });
+      const bushSpots = [];
+      for (let i = 0; i < 160 && bushSpots.length < 68; i++) {
+        const ang = rng() * Math.PI * 2;
+        const rad = 4.0 + rng() * 12.5;
+        const bx = Math.cos(ang) * rad;
+        const bz = Math.sin(ang) * rad;
+        const by = getTerrainHeight(bx, bz);
+        if (by < 1.1 || by > 6.8) continue;
+        if (getTerrainSlope(bx, bz) > 0.65) continue;
+        if (!isClearOfLandmarks(bx, bz, -0.6)) continue;
+        bushSpots.push([bx, by, bz]);
+      }
+
+      const bushInst = new THREE.InstancedMesh(bushGeo, bushMat, bushSpots.length);
+      bushInst.castShadow = true;
+      bushInst.receiveShadow = true;
+      const bushPalette = ['#38933e', '#4caf46', '#2c7a38', '#65ba49'];
+      for (let i = 0; i < bushSpots.length; i++) {
+        const [bx, by, bz] = bushSpots[i];
+        const sc = 0.6 + rng() * 0.9;
+        dummy.position.set(bx, by + sc * 0.18, bz);
+        dummy.rotation.set(rng() * 0.5, rng() * Math.PI * 2, rng() * 0.5);
+        dummy.scale.set(sc * 1.15, sc * 0.72, sc * 1.05);
+        dummy.updateMatrix();
+        bushInst.setMatrixAt(i, dummy.matrix);
+        bushInst.setColorAt(i, rockCol.set(bushPalette[i % bushPalette.length]));
+      }
+      bushInst.instanceMatrix.needsUpdate = true;
+      bushInst.instanceColor.needsUpdate = true;
+      scene.add(bushInst);
+
+      // --- 5. Vibrant Tropical Flowers ---
+      const flowerGeo = new THREE.OctahedronGeometry(0.14, 0);
+      const flowerMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.65,
+        flatShading: true,
+      });
+      const flowerSpots = [];
+      for (let i = 0; i < 130 && flowerSpots.length < 56; i++) {
+        const ang = rng() * Math.PI * 2;
+        const rad = 4.5 + rng() * 11.5;
+        const fx = Math.cos(ang) * rad;
+        const fz = Math.sin(ang) * rad;
+        const fy = getTerrainHeight(fx, fz);
+        if (fy < 1.15 || fy > 5.4) continue;
+        if (getTerrainSlope(fx, fz) > 0.55) continue;
+        if (!isClearOfLandmarks(fx, fz, -0.8)) continue;
+        flowerSpots.push([fx, fy, fz]);
+      }
+
+      const flowerInst = new THREE.InstancedMesh(flowerGeo, flowerMat, flowerSpots.length);
+      const flowerColors = ['#ff5e78', '#ffd23f', '#ff8243', '#e066ff', '#fff2d6'];
+      for (let i = 0; i < flowerSpots.length; i++) {
+        const [fx, fy, fz] = flowerSpots[i];
+        const sc = 0.7 + rng() * 0.65;
+        dummy.position.set(fx, fy + 0.14, fz);
+        dummy.rotation.set(rng(), rng() * Math.PI, rng());
+        dummy.scale.set(sc, sc * 0.75, sc);
+        dummy.updateMatrix();
+        flowerInst.setMatrixAt(i, dummy.matrix);
+        flowerInst.setColorAt(i, rockCol.set(flowerColors[i % flowerColors.length]));
+      }
+      flowerInst.instanceMatrix.needsUpdate = true;
+      flowerInst.instanceColor.needsUpdate = true;
+      scene.add(flowerInst);
+    }
+
+    buildFloraAndRocks();
+
+    // =========================================================================
+    // 14. LIVING SKY: DRIFTING LOW-POLY CLOUDS, GLIDING SEABIRDS & FIREFLIES
+    // =========================================================================
+    const cloudMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.96,
+      metalness: 0.0,
+      flatShading: true,
+      transparent: true,
+      opacity: 0.92,
+    });
+
+    const clouds = [];
+    function buildClouds() {
+      const rng = createRNG(4123);
+      const puffGeo = new THREE.IcosahedronGeometry(1.0, 1);
+
+      for (let i = 0; i < 9; i++) {
+        const group = new THREE.Group();
+        const puffCount = 4 + Math.floor(rng() * 3);
+        for (let p = 0; p < puffCount; p++) {
+          const puff = new THREE.Mesh(puffGeo, cloudMat);
+          const sc = p === 0 ? 1.55 : 0.85 + rng() * 0.85;
+          puff.scale.set(sc * 1.25, sc * 0.72, sc * 1.05);
+          puff.position.set((p - puffCount * 0.5) * 1.35 + (rng() - 0.5) * 0.7, (rng() - 0.5) * 0.45, (rng() - 0.5) * 1.2);
+          group.add(puff);
+        }
+        const orbitR = 16 + rng() * 26;
+        const startAng = (i / 9) * Math.PI * 2 + rng() * 0.4;
+        const y = 18.5 + rng() * 8.5;
+        const speed = 0.018 + rng() * 0.016;
+        const scale = 0.95 + rng() * 0.65;
+        group.scale.setScalar(scale);
+        group.position.set(Math.cos(startAng) * orbitR, y, Math.sin(startAng) * orbitR);
+        scene.add(group);
+        clouds.push({ group, orbitR, startAng, y, speed, bobPhase: rng() * Math.PI * 2 });
+      }
+    }
+    buildClouds();
+
+    // Gliding low-poly seabirds with articulated flapping wings
+    const birds = [];
+    function buildSeabirds() {
+      const rng = createRNG(7701);
+      const birdMat = new THREE.MeshStandardMaterial({ color: 0xf7fbff, roughness: 0.75, flatShading: true });
+      const wingTipMat = new THREE.MeshStandardMaterial({ color: 0x3b4859, roughness: 0.8, flatShading: true });
+
+      const bodyGeo = new THREE.ConeGeometry(0.12, 0.62, 4);
+      bodyGeo.rotateX(Math.PI / 2);
+      const wingGeo = new THREE.BoxGeometry(0.66, 0.035, 0.24);
+
+      for (let i = 0; i < 7; i++) {
+        const g = new THREE.Group();
+        const body = new THREE.Mesh(bodyGeo, birdMat);
+        g.add(body);
+
+        const leftPivot = new THREE.Group();
+        const leftWing = new THREE.Mesh(wingGeo, birdMat);
+        leftWing.position.x = -0.34;
+        leftPivot.add(leftWing);
+        const leftTip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.03, 0.16), wingTipMat);
+        leftTip.position.x = -0.72;
+        leftPivot.add(leftTip);
+        g.add(leftPivot);
+
+        const rightPivot = new THREE.Group();
+        const rightWing = new THREE.Mesh(wingGeo, birdMat);
+        rightWing.position.x = 0.34;
+        rightPivot.add(rightWing);
+        const rightTip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.03, 0.16), wingTipMat);
+        rightTip.position.x = 0.72;
+        rightPivot.add(rightTip);
+        g.add(rightPivot);
+
+        const sc = 0.72 + rng() * 0.35;
+        g.scale.setScalar(sc);
+        scene.add(g);
+
+        birds.push({
+          group: g,
+          leftPivot,
+          rightPivot,
+          cx: (rng() - 0.5) * 6,
+          cz: (rng() - 0.5) * 6,
+          rx: 12 + rng() * 11,
+          rz: 10 + rng() * 10,
+          baseY: 14.5 + rng() * 6.5,
+          speed: (0.18 + rng() * 0.11) * (i % 2 === 0 ? 1 : -1),
+          phase: rng() * Math.PI * 2,
+          flapSpeed: 5.4 + rng() * 2.2,
+        });
+      }
+    }
+    buildSeabirds();
+
+    // Night Magic: Warm pulsing fireflies around palms, campsite & lagoon
+    const FIREFLY_COUNT = 46;
+    const fireflyGeo = new THREE.OctahedronGeometry(0.085, 0);
+    const fireflyMat = new THREE.MeshBasicMaterial({
+      color: 0xffe97d,
+      transparent: true,
+      opacity: 0.0,
+      depthWrite: false,
+    });
+    const fireflyInstanced = new THREE.InstancedMesh(fireflyGeo, fireflyMat, FIREFLY_COUNT);
+    fireflyInstanced.renderOrder = 6;
+    scene.add(fireflyInstanced);
+
+    const fireflies = [];
+    {
+      const rng = createRNG(6060);
+      for (let i = 0; i < FIREFLY_COUNT; i++) {
+        let fx, fz, fy;
+        for (let k = 0; k < 20; k++) {
+          const ang = rng() * Math.PI * 2;
+          const rad = 4.5 + rng() * 11.0;
+          fx = Math.cos(ang) * rad;
+          fz = Math.sin(ang) * rad;
+          fy = getTerrainHeight(fx, fz);
+          if (fy > 0.3 && fy < 5.5) break;
+        }
+        fireflies.push({
+          bx: fx,
+          by: Math.max(fy, 0.6) + 0.9 + rng() * 2.2,
+          bz: fz,
+          rx: 0.8 + rng() * 1.4,
+          rz: 0.8 + rng() * 1.4,
+          ry: 0.3 + rng() * 0.6,
+          speed: 0.45 + rng() * 0.65,
+          phase: rng() * Math.PI * 2,
+          pulseSpeed: 2.2 + rng() * 2.8,
+        });
+      }
+    }
+
+    // =========================================================================
+    // 15. VOLCANO ERUPTION SYSTEM (ZERO-GC PRE-ALLOCATED PARTICLE POOLS)
+    // =========================================================================
+    const SMOKE_POOL = 72;
+    const BOMB_POOL = 38;
+    const TRAIL_POOL = 140;
+    const STEAM_POOL = 48;
+
+    const smokeMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.95,
+      flatShading: true,
+      transparent: true,
+      opacity: 0.86,
+    });
+    const smokeInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.85, 0), smokeMat, SMOKE_POOL);
+    smokeInst.frustumCulled = false;
+    scene.add(smokeInst);
+
+    const bombMat = new THREE.MeshStandardMaterial({
+      color: 0x3b180e,
+      emissive: 0xff5a14,
+      emissiveIntensity: 2.6,
+      roughness: 0.55,
+      flatShading: true,
+    });
+    const bombInst = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.32, 0), bombMat, BOMB_POOL);
+    bombInst.frustumCulled = false;
+    scene.add(bombInst);
+
+    const trailMat = new THREE.MeshBasicMaterial({ color: 0xff9e2c });
+    const trailInst = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.11, 0), trailMat, TRAIL_POOL);
+    trailInst.frustumCulled = false;
+    scene.add(trailInst);
+
+    const steamMat = new THREE.MeshStandardMaterial({
+      color: 0xf0f8ff,
+      roughness: 0.95,
+      flatShading: true,
+      transparent: true,
+      opacity: 0.62,
+      depthWrite: false,
+    });
+    const steamInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.55, 0), steamMat, STEAM_POOL);
+    steamInst.frustumCulled = false;
+    steamInst.renderOrder = 5;
+    scene.add(steamInst);
+
+    // Expanding volcanic shockwave ring
+    const shockMat = new THREE.MeshBasicMaterial({
+      color: 0xffaa55,
+      transparent: true,
+      opacity: 0.0,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const shockwaveRing = new THREE.Mesh(new THREE.RingGeometry(2.1, 2.75, 28), shockMat);
+    shockwaveRing.rotation.x = -Math.PI / 2;
+    shockwaveRing.position.set(VOLCANO.x, VOLCANO.lavaY + 2.4, VOLCANO.z);
+    shockwaveRing.renderOrder = 6;
+    scene.add(shockwaveRing);
+
+    const smokeParticles = Array.from({ length: SMOKE_POOL }, () => ({
+      active: false, age: 0, life: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, scale: 1, rx: 0, ry: 0,
+    }));
+    const bombParticles = Array.from({ length: BOMB_POOL }, () => ({
+      active: false, age: 0, life: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, scale: 1, rx: 0, ry: 0, trailTimer: 0,
+    }));
+    const trailParticles = Array.from({ length: TRAIL_POOL }, () => ({
+      active: false, age: 0, life: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, scale: 1,
+    }));
+    const steamParticles = Array.from({ length: STEAM_POOL }, () => ({
+      active: false, age: 0, life: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, scale: 1,
+    }));
+
+    let smokeCursor = 0;
+    let bombCursor = 0;
+    let trailCursor = 0;
+    let steamCursor = 0;
+
+    const eruption = {
+      active: false,
+      elapsed: 0,
+      duration: 11.2,
+      intensity: 0,
+      smokeAcc: 0,
+      bombAcc: 0,
+    };
+
+    const eruptBtn = document.getElementById('btn-erupt');
+
+    function triggerEruption() {
+      eruption.active = true;
+      eruption.elapsed = 0;
+      eruption.smokeAcc = 0;
+      eruption.bombAcc = 0;
+      eruptBtn.classList.add('erupting');
+
+      // Initial explosive salvo of ash & glowing lava bombs
+      for (let i = 0; i < 12; i++) spawnSmoke(true);
+      for (let i = 0; i < 8; i++) spawnLavaBomb(true);
+    }
+
+    function spawnSmoke(initialBurst) {
+      const p = smokeParticles[smokeCursor];
+      smokeCursor = (smokeCursor + 1) % SMOKE_POOL;
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.random() * 1.45;
+      p.active = true;
+      p.age = 0;
+      p.life = 2.8 + Math.random() * 2.4;
+      p.x = VOLCANO.x + Math.cos(a) * r;
+      p.y = VOLCANO.lavaY + 0.9 + Math.random() * 0.7;
+      p.z = VOLCANO.z + Math.sin(a) * r;
+      const spread = initialBurst ? 2.6 : 1.7;
+      p.vx = Math.cos(a) * (0.4 + Math.random() * spread) + 0.65; // Slight wind drift
+      p.vy = (initialBurst ? 6.2 : 4.2) + Math.random() * 3.8;
+      p.vz = Math.sin(a) * (0.4 + Math.random() * spread) - 0.35;
+      p.scale = 0.75 + Math.random() * 0.75;
+      p.rx = Math.random() * Math.PI;
+      p.ry = Math.random() * Math.PI;
+    }
+
+    function spawnLavaBomb(initialBurst) {
+      const p = bombParticles[bombCursor];
+      bombCursor = (bombCursor + 1) % BOMB_POOL;
+      const a = Math.random() * Math.PI * 2;
+      const horizSpeed = (initialBurst ? 7.5 : 5.5) + Math.random() * 8.5;
+      p.active = true;
+      p.age = 0;
+      p.life = 5.0;
+      p.x = VOLCANO.x + Math.cos(a) * 0.8;
+      p.y = VOLCANO.lavaY + 1.2;
+      p.z = VOLCANO.z + Math.sin(a) * 0.8;
+      p.vx = Math.cos(a) * horizSpeed;
+      p.vy = (initialBurst ? 13.5 : 10.5) + Math.random() * 6.5;
+      p.vz = Math.sin(a) * horizSpeed;
+      p.scale = 0.7 + Math.random() * 0.85;
+      p.rx = Math.random() * 6;
+      p.ry = Math.random() * 6;
+      p.trailTimer = 0;
+    }
+
+    function spawnTrail(x, y, z) {
+      const p = trailParticles[trailCursor];
+      trailCursor = (trailCursor + 1) % TRAIL_POOL;
+      p.active = true;
+      p.age = 0;
+      p.life = 0.42 + Math.random() * 0.28;
+      p.x = x + (Math.random() - 0.5) * 0.16;
+      p.y = y + (Math.random() - 0.5) * 0.16;
+      p.z = z + (Math.random() - 0.5) * 0.16;
+      p.vx = (Math.random() - 0.5) * 0.9;
+      p.vy = -0.3 + Math.random() * 1.1;
+      p.vz = (Math.random() - 0.5) * 0.9;
+      p.scale = 0.8 + Math.random() * 0.7;
+    }
+
+    function spawnOceanSteam(x, z) {
+      for (let i = 0; i < 5; i++) {
+        const p = steamParticles[steamCursor];
+        steamCursor = (steamCursor + 1) % STEAM_POOL;
+        const a = Math.random() * Math.PI * 2;
+        p.active = true;
+        p.age = 0;
+        p.life = 1.25 + Math.random() * 0.9;
+        p.x = x + Math.cos(a) * 0.45;
+        p.y = 0.2;
+        p.z = z + Math.sin(a) * 0.45;
+        p.vx = Math.cos(a) * (0.6 + Math.random() * 0.8);
+        p.vy = 2.0 + Math.random() * 1.8;
+        p.vz = Math.sin(a) * (0.6 + Math.random() * 0.8);
+        p.scale = 0.75 + Math.random() * 0.75;
+      }
+    }
+
+    // Initialize hidden matrices and default ash colors for eruption pools
+    {
+      const zeroM = new THREE.Matrix4().makeScale(0, 0, 0);
+      const initAsh = new THREE.Color('#2b2a30');
+      for (let i = 0; i < SMOKE_POOL; i++) {
+        smokeInst.setMatrixAt(i, zeroM);
+        smokeInst.setColorAt(i, initAsh);
+      }
+      for (let i = 0; i < BOMB_POOL; i++) bombInst.setMatrixAt(i, zeroM);
+      for (let i = 0; i < TRAIL_POOL; i++) trailInst.setMatrixAt(i, zeroM);
+      for (let i = 0; i < STEAM_POOL; i++) steamInst.setMatrixAt(i, zeroM);
+      smokeInst.instanceMatrix.needsUpdate = true;
+      smokeInst.instanceColor.needsUpdate = true;
+      bombInst.instanceMatrix.needsUpdate = true;
+      trailInst.instanceMatrix.needsUpdate = true;
+      steamInst.instanceMatrix.needsUpdate = true;
+    }
+
+    // =========================================================================
+    // 16. DAY / SUNSET / NIGHT CINEMATIC PRESETS & SMOOTH INTERPOLATION
+    // =========================================================================
+    const PRESETS = {
+      day: {
+        sunPos: new THREE.Vector3(32, 46, 26),
+        sunColor: new THREE.Color('#fff5df'),
+        sunIntensity: 2.45,
+        hemiSky: new THREE.Color('#8cd7ff'),
+        hemiGround: new THREE.Color('#c9a875'),
+        hemiIntensity: 1.05,
+        skyZenith: new THREE.Color('#1c77d6'),
+        skyMid: new THREE.Color('#56b4f5'),
+        skyHorizon: new THREE.Color('#c9eeff'),
+        skyGround: new THREE.Color('#54a6c2'),
+        sunDisc: new THREE.Color('#fffbe8'),
+        sunHalo: new THREE.Color('#ffd996'),
+        sunDiscSize: 0.9985,
+        starOpacity: 0.0,
+        fogColor: new THREE.Color('#bce5f8'),
+        fogDensity: 0.0041,
+        oceanShallow: new THREE.Color('#24e0d8'),
+        oceanMid: new THREE.Color('#0f8fc7'),
+        oceanDeep: new THREE.Color('#08407d'),
+        oceanFoam: new THREE.Color('#f2ffff'),
+        oceanSpec: 1.05,
+        cloudTint: new THREE.Color('#ffffff'),
+        wfWater: new THREE.Color('#3de2e6'),
+        wfFoam: new THREE.Color('#f4ffff'),
+        volcanoBase: 5.0,
+        campfireBase: 1.4,
+        lanternBase: 0.6,
+        crystalBase: 2.4,
+        windowEmissive: 0.45,
+        fireflyAlpha: 0.0,
+        exposure: 1.08,
+      },
+      sunset: {
+        sunPos: new THREE.Vector3(-44, 13.5, -24),
+        sunColor: new THREE.Color('#ff8942'),
+        sunIntensity: 2.65,
+        hemiSky: new THREE.Color('#b66ea8'),
+        hemiGround: new THREE.Color('#8c5243'),
+        hemiIntensity: 0.96,
+        skyZenith: new THREE.Color('#20275e'),
+        skyMid: new THREE.Color('#9e446b'),
+        skyHorizon: new THREE.Color('#ff9552'),
+        skyGround: new THREE.Color('#59334d'),
+        sunDisc: new THREE.Color('#fff0b3'),
+        sunHalo: new THREE.Color('#ff6a2b'),
+        sunDiscSize: 0.9972,
+        starOpacity: 0.24,
+        fogColor: new THREE.Color('#d67d5e'),
+        fogDensity: 0.0054,
+        oceanShallow: new THREE.Color('#2aa8a6'),
+        oceanMid: new THREE.Color('#2b5c82'),
+        oceanDeep: new THREE.Color('#1b2952'),
+        oceanFoam: new THREE.Color('#ffdfc7'),
+        oceanSpec: 1.65,
+        cloudTint: new THREE.Color('#ffb894'),
+        wfWater: new THREE.Color('#4db2b8'),
+        wfFoam: new THREE.Color('#ffe4cf'),
+        volcanoBase: 15.0,
+        campfireBase: 13.5,
+        lanternBase: 11.0,
+        crystalBase: 10.5,
+        windowEmissive: 1.85,
+        fireflyAlpha: 0.58,
+        exposure: 1.12,
+      },
+      night: {
+        sunPos: new THREE.Vector3(30, 38, -28),
+        sunColor: new THREE.Color('#8db8ff'),
+        sunIntensity: 1.18,
+        hemiSky: new THREE.Color('#213c73'),
+        hemiGround: new THREE.Color('#132138'),
+        hemiIntensity: 0.72,
+        skyZenith: new THREE.Color('#030816'),
+        skyMid: new THREE.Color('#0a1736'),
+        skyHorizon: new THREE.Color('#162d57'),
+        skyGround: new THREE.Color('#081124'),
+        sunDisc: new THREE.Color('#eef5ff'),
+        sunHalo: new THREE.Color('#5e8cd6'),
+        sunDiscSize: 0.9988,
+        starOpacity: 1.0,
+        fogColor: new THREE.Color('#102242'),
+        fogDensity: 0.0060,
+        oceanShallow: new THREE.Color('#135f78'),
+        oceanMid: new THREE.Color('#0b3359'),
+        oceanDeep: new THREE.Color('#051633'),
+        oceanFoam: new THREE.Color('#84bddb'),
+        oceanSpec: 1.28,
+        cloudTint: new THREE.Color('#354f7d'),
+        wfWater: new THREE.Color('#237994'),
+        wfFoam: new THREE.Color('#9ed4eb'),
+        volcanoBase: 26.0,
+        campfireBase: 24.0,
+        lanternBase: 20.0,
+        crystalBase: 20.0,
+        windowEmissive: 2.6,
+        fireflyAlpha: 1.0,
+        exposure: 1.08,
+      },
+    };
+
+    function clonePreset(p) {
+      return {
+        sunPos: p.sunPos.clone(),
+        sunColor: p.sunColor.clone(),
+        sunIntensity: p.sunIntensity,
+        hemiSky: p.hemiSky.clone(),
+        hemiGround: p.hemiGround.clone(),
+        hemiIntensity: p.hemiIntensity,
+        skyZenith: p.skyZenith.clone(),
+        skyMid: p.skyMid.clone(),
+        skyHorizon: p.skyHorizon.clone(),
+        skyGround: p.skyGround.clone(),
+        sunDisc: p.sunDisc.clone(),
+        sunHalo: p.sunHalo.clone(),
+        sunDiscSize: p.sunDiscSize,
+        starOpacity: p.starOpacity,
+        fogColor: p.fogColor.clone(),
+        fogDensity: p.fogDensity,
+        oceanShallow: p.oceanShallow.clone(),
+        oceanMid: p.oceanMid.clone(),
+        oceanDeep: p.oceanDeep.clone(),
+        oceanFoam: p.oceanFoam.clone(),
+        oceanSpec: p.oceanSpec,
+        cloudTint: p.cloudTint.clone(),
+        wfWater: p.wfWater.clone(),
+        wfFoam: p.wfFoam.clone(),
+        volcanoBase: p.volcanoBase,
+        campfireBase: p.campfireBase,
+        lanternBase: p.lanternBase,
+        crystalBase: p.crystalBase,
+        windowEmissive: p.windowEmissive,
+        fireflyAlpha: p.fireflyAlpha,
+        exposure: p.exposure,
+      };
+    }
+
+    const currentMood = clonePreset(PRESETS.day);
+    let fromMood = clonePreset(PRESETS.day);
+    let targetMood = PRESETS.day;
+    let moodLerpT = 1.0;
+    const MOOD_DURATION = 1.5;
+
+    function setTimeOfDay(mode) {
+      if (!PRESETS[mode]) return;
+      fromMood = clonePreset(currentMood);
+      targetMood = PRESETS[mode];
+      moodLerpT = 0.0;
+      document.querySelectorAll('[data-time]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.time === mode);
+      });
+    }
+
+    function updateMoodInterpolation(dt) {
+      if (moodLerpT < 1.0) {
+        moodLerpT = Math.min(1.0, moodLerpT + dt / MOOD_DURATION);
+        // Smooth cubic ease-in-out
+        const t = moodLerpT < 0.5 ? 4 * moodLerpT * moodLerpT * moodLerpT : 1 - Math.pow(-2 * moodLerpT + 2, 3) / 2;
+
+        currentMood.sunPos.lerpVectors(fromMood.sunPos, targetMood.sunPos, t);
+        currentMood.sunColor.lerpColors(fromMood.sunColor, targetMood.sunColor, t);
+        currentMood.sunIntensity = lerp(fromMood.sunIntensity, targetMood.sunIntensity, t);
+        currentMood.hemiSky.lerpColors(fromMood.hemiSky, targetMood.hemiSky, t);
+        currentMood.hemiGround.lerpColors(fromMood.hemiGround, targetMood.hemiGround, t);
+        currentMood.hemiIntensity = lerp(fromMood.hemiIntensity, targetMood.hemiIntensity, t);
+
+        currentMood.skyZenith.lerpColors(fromMood.skyZenith, targetMood.skyZenith, t);
+        currentMood.skyMid.lerpColors(fromMood.skyMid, targetMood.skyMid, t);
+        currentMood.skyHorizon.lerpColors(fromMood.skyHorizon, targetMood.skyHorizon, t);
+        currentMood.skyGround.lerpColors(fromMood.skyGround, targetMood.skyGround, t);
+        currentMood.sunDisc.lerpColors(fromMood.sunDisc, targetMood.sunDisc, t);
+        currentMood.sunHalo.lerpColors(fromMood.sunHalo, targetMood.sunHalo, t);
+        currentMood.sunDiscSize = lerp(fromMood.sunDiscSize, targetMood.sunDiscSize, t);
+        currentMood.starOpacity = lerp(fromMood.starOpacity, targetMood.starOpacity, t);
+
+        currentMood.fogColor.lerpColors(fromMood.fogColor, targetMood.fogColor, t);
+        currentMood.fogDensity = lerp(fromMood.fogDensity, targetMood.fogDensity, t);
+
+        currentMood.oceanShallow.lerpColors(fromMood.oceanShallow, targetMood.oceanShallow, t);
+        currentMood.oceanMid.lerpColors(fromMood.oceanMid, targetMood.oceanMid, t);
+        currentMood.oceanDeep.lerpColors(fromMood.oceanDeep, targetMood.oceanDeep, t);
+        currentMood.oceanFoam.lerpColors(fromMood.oceanFoam, targetMood.oceanFoam, t);
+        currentMood.oceanSpec = lerp(fromMood.oceanSpec, targetMood.oceanSpec, t);
+
+        currentMood.cloudTint.lerpColors(fromMood.cloudTint, targetMood.cloudTint, t);
+        currentMood.wfWater.lerpColors(fromMood.wfWater, targetMood.wfWater, t);
+        currentMood.wfFoam.lerpColors(fromMood.wfFoam, targetMood.wfFoam, t);
+
+        currentMood.volcanoBase = lerp(fromMood.volcanoBase, targetMood.volcanoBase, t);
+        currentMood.campfireBase = lerp(fromMood.campfireBase, targetMood.campfireBase, t);
+        currentMood.lanternBase = lerp(fromMood.lanternBase, targetMood.lanternBase, t);
+        currentMood.crystalBase = lerp(fromMood.crystalBase, targetMood.crystalBase, t);
+        currentMood.windowEmissive = lerp(fromMood.windowEmissive, targetMood.windowEmissive, t);
+        currentMood.fireflyAlpha = lerp(fromMood.fireflyAlpha, targetMood.fireflyAlpha, t);
+        currentMood.exposure = lerp(fromMood.exposure, targetMood.exposure, t);
+      }
+
+      // Apply interpolated lighting, sky, water & atmosphere
+      sunLight.position.copy(currentMood.sunPos);
+      sunLight.color.copy(currentMood.sunColor);
+      sunLight.intensity = currentMood.sunIntensity;
+
+      hemiLight.color.copy(currentMood.hemiSky);
+      hemiLight.groundColor.copy(currentMood.hemiGround);
+      hemiLight.intensity = currentMood.hemiIntensity;
+
+      skyUniforms.uZenithColor.value.copy(currentMood.skyZenith);
+      skyUniforms.uMidColor.value.copy(currentMood.skyMid);
+      skyUniforms.uHorizonColor.value.copy(currentMood.skyHorizon);
+      skyUniforms.uGroundColor.value.copy(currentMood.skyGround);
+      skyUniforms.uSunDir.value.copy(currentMood.sunPos).normalize();
+      skyUniforms.uSunColor.value.copy(currentMood.sunDisc);
+      skyUniforms.uSunHaloColor.value.copy(currentMood.sunHalo);
+      skyUniforms.uSunDiscSize.value = currentMood.sunDiscSize;
+      skyUniforms.uStarOpacity.value = currentMood.starOpacity;
+
+      fog.color.copy(currentMood.fogColor);
+      fog.density = currentMood.fogDensity;
+
+      oceanUniforms.uShallowColor.value.copy(currentMood.oceanShallow);
+      oceanUniforms.uMidColor.value.copy(currentMood.oceanMid);
+      oceanUniforms.uDeepColor.value.copy(currentMood.oceanDeep);
+      oceanUniforms.uFoamColor.value.copy(currentMood.oceanFoam);
+      oceanUniforms.uSunDir.value.copy(currentMood.sunPos).normalize();
+      oceanUniforms.uSunColor.value.copy(currentMood.sunColor);
+      oceanUniforms.uSpecStrength.value = currentMood.oceanSpec;
+
+      cloudMat.color.copy(currentMood.cloudTint);
+      waterfallUniforms.uWaterColor.value.copy(currentMood.wfWater);
+      waterfallUniforms.uFoamColor.value.copy(currentMood.wfFoam);
+      poolMat.color.copy(currentMood.wfWater);
+      cabinWindowMat.emissiveIntensity = currentMood.windowEmissive;
+      fireflyMat.opacity = currentMood.fireflyAlpha;
+      renderer.toneMappingExposure = currentMood.exposure;
+    }
+
+    // =========================================================================
+    // 17. UI EVENT BINDINGS & RESIZE HANDLING
+    // =========================================================================
+    document.querySelectorAll('[data-time]').forEach((btn) => {
+      btn.addEventListener('click', () => setTimeOfDay(btn.dataset.time));
+    });
+
+    eruptBtn.addEventListener('click', () => {
+      triggerEruption();
+    });
+
+    const orbitBtn = document.getElementById('btn-orbit');
+    orbitBtn.addEventListener('click', () => {
+      autoOrbitDesired = !autoOrbitDesired;
+      orbitBtn.classList.toggle('active', autoOrbitDesired);
+      orbitBtn.setAttribute('aria-pressed', String(autoOrbitDesired));
+      if (!autoOrbitDesired) {
+        controls.autoRotate = false;
+      } else if (!userInteracting) {
+        controls.autoRotate = true;
+      }
+    });
+
+    const uiToggleBtn = document.getElementById('btn-ui-toggle');
+    const iconEyeOpen = document.getElementById('icon-eye-open');
+    const iconEyeClosed = document.getElementById('icon-eye-closed');
+    uiToggleBtn.addEventListener('click', () => {
+      const hidden = document.body.classList.toggle('ui-hidden');
+      iconEyeOpen.style.display = hidden ? 'none' : 'block';
+      iconEyeClosed.style.display = hidden ? 'block' : 'none';
+    });
+
+    function handleResize() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(w, h);
+    }
+
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', () => setTimeout(handleResize, 150));
+
+    // =========================================================================
+    // 18. MAIN ANIMATION LOOP (PRE-ALLOCATED SCRATCH OBJECTS, ZERO GC)
+    // =========================================================================
+    const _dummy = new THREE.Object3D();
+    const _vecA = new THREE.Vector3();
+    const _vecB = new THREE.Vector3();
+    const _colA = new THREE.Color();
+    const _colFire = new THREE.Color('#ff5e1a');
+    const _colAsh = new THREE.Color('#2b2a30');
+    const _shakeOffset = new THREE.Vector3();
+
+    const wfTopDirX = wfTopEnd.x - wfTopStart.x;
+    const wfTopDirZ = wfTopEnd.z - wfTopStart.z;
+    const wfTopLen = Math.hypot(wfTopDirX, wfTopDirZ);
+    const wfTopPerpX = -wfTopDirZ / wfTopLen;
+    const wfTopPerpZ = wfTopDirX / wfTopLen;
+
+    const wfBotDirX = wfBotEnd.x - wfBotStart.x;
+    const wfBotDirZ = wfBotEnd.z - wfBotStart.z;
+    const wfBotLen = Math.hypot(wfBotDirX, wfBotDirZ);
+    const wfBotPerpX = -wfBotDirZ / wfBotLen;
+    const wfBotPerpZ = wfBotDirX / wfBotLen;
+
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
+
+      // Update shader time uniforms
+      oceanUniforms.uTime.value = t;
+      skyUniforms.uTime.value = t;
+      waterfallUniforms.uTime.value = t;
+      lavaUniforms.uTime.value = t;
+
+      // Smooth time-of-day interpolation
+      updateMoodInterpolation(dt);
+
+      // Gentle auto-orbit resume after user touch finishes
+      if (autoOrbitDesired && !userInteracting && !controls.autoRotate) {
+        if (performance.now() * 0.001 - interactionEndTime > 3.2) {
+          controls.autoRotate = true;
+        }
+      }
+      controls.update();
+
+      // --- 1. Swaying Palm Crowns & Highland Pines ---
+      for (let i = 0; i < palmCrownsData.length; i++) {
+        const p = palmCrownsData[i];
+        const wind = Math.sin(t * 1.45 + p.phase) * 0.065 + Math.sin(t * 2.7 + p.phase * 1.4) * 0.022;
+        _dummy.position.set(p.x, p.y, p.z);
+        _dummy.rotation.set(p.tiltX + wind * 0.65, p.rotY, p.tiltZ + wind);
+        _dummy.scale.setScalar(p.scale);
+        _dummy.updateMatrix();
+        palmCrownInstanced.setMatrixAt(i, _dummy.matrix);
+      }
+      palmCrownInstanced.instanceMatrix.needsUpdate = true;
+
+      for (let i = 0; i < pineData.length; i++) {
+        const p = pineData[i];
+        const sway = Math.sin(t * 1.2 + p.phase) * 0.032;
+        _dummy.position.set(p.x, p.y, p.z);
+        _dummy.rotation.set(sway * 0.5, p.rotY, sway);
+        _dummy.scale.setScalar(p.scale);
+        _dummy.updateMatrix();
+        pineInstanced.setMatrixAt(i, _dummy.matrix);
+      }
+      pineInstanced.instanceMatrix.needsUpdate = true;
+
+      // --- 2. Waterfall Droplets, Mist & Expanding Splash Rings ---
+      for (let i = 0; i < DROP_COUNT; i++) {
+        const d = dropData[i];
+        const u = (d.phase + t * d.speed) % 1.0;
+        const start = d.upper ? wfTopStart : wfBotStart;
+        const end = d.upper ? wfTopEnd : wfBotEnd;
+        const px = d.upper ? wfTopPerpX : wfBotPerpX;
+        const pz = d.upper ? wfTopPerpZ : wfBotPerpZ;
+
+        const arc = Math.sin(u * Math.PI) * 0.45;
+        const x = lerp(start.x, end.x, u) + px * d.side + arc * 0.25;
+        const y = lerp(start.y, end.y, u * u);
+        const z = lerp(start.z, end.z, u) + pz * d.side + arc * 0.25;
+        const sc = d.scale * Math.sin(u * Math.PI);
+
+        _dummy.position.set(x, y, z);
+        _dummy.rotation.set(t * 3 + i, t * 2, 0);
+        _dummy.scale.set(sc * 0.75, sc * 1.35, sc * 0.75);
+        _dummy.updateMatrix();
+        dropInstanced.setMatrixAt(i, _dummy.matrix);
+      }
+      dropInstanced.instanceMatrix.needsUpdate = true;
+
+      for (let i = 0; i < MIST_COUNT; i++) {
+        const m = mistData[i];
+        const u = (m.phase + t * m.speed) % 1.0;
+        const radial = u * m.spread;
+        const x = m.baseX + Math.cos(m.ang + t * 0.25) * radial;
+        const y = m.baseY + u * m.rise;
+        const z = m.baseZ + Math.sin(m.ang + t * 0.25) * radial;
+        const sc = m.baseScale * Math.sin(u * Math.PI) * (0.65 + u * 0.9);
+
+        _dummy.position.set(x, y, z);
+        _dummy.rotation.set(u * 1.4, m.ang, 0);
+        _dummy.scale.setScalar(sc);
+        _dummy.updateMatrix();
+        mistInstanced.setMatrixAt(i, _dummy.matrix);
+      }
+      mistInstanced.instanceMatrix.needsUpdate = true;
+
+      for (let i = 0; i < splashRings.length; i++) {
+        const sr = splashRings[i];
+        const u = (sr.phase + t * 0.62) % 1.0;
+        const s = 0.45 + u * 2.4;
+        sr.mesh.scale.set(s, s, s);
+        sr.mesh.position.y = 0.07 + getWaveHeight(LAGOON_SPLASH.x, LAGOON_SPLASH.z, t) * 0.45;
+        sr.mat.opacity = (1.0 - u) * (1.0 - u) * 0.58;
+      }
+
+      // --- 3. Bobbing Rowboat, Mooring Rope & Swaying Pier Lantern ---
+      if (rowboatGroup) {
+        const bx = boatAnchor.x + Math.sin(t * 0.55) * 0.16;
+        const bz = boatAnchor.z + Math.cos(t * 0.45) * 0.14;
+        const whC = getWaveHeight(bx, bz, t);
+        const whF = getWaveHeight(bx + 0.55, bz + 0.85, t);
+        const whS = getWaveHeight(bx + 0.65, bz - 0.45, t);
+        rowboatGroup.position.set(bx, whC + 0.04, bz);
+        rowboatGroup.rotation.x = (whC - whF) * 0.52;
+        rowboatGroup.rotation.z = (whS - whC) * 0.58;
+        rowboatGroup.rotation.y = -0.45 + Math.sin(t * 0.38) * 0.08;
+
+        // Update catenary mooring rope
+        const bollard = ropeLine.userData.bollardWorld;
+        _vecA.set(0, 0.36, -1.22);
+        rowboatGroup.localToWorld(_vecA);
+        const rPos = ropeLine.geometry.attributes.position;
+        for (let i = 0; i <= 10; i++) {
+          const u = i / 10;
+          const sag = Math.sin(u * Math.PI) * 0.48;
+          rPos.setXYZ(
+            i,
+            lerp(bollard.x, _vecA.x, u),
+            lerp(bollard.y, _vecA.y, u) - sag,
+            lerp(bollard.z, _vecA.z, u)
+          );
+        }
+        rPos.needsUpdate = true;
+      }
+
+      if (lanternPivot) {
+        lanternPivot.rotation.z = Math.sin(t * 1.85) * 0.11;
+        lanternPivot.rotation.x = Math.cos(t * 1.45) * 0.06;
+        _vecB.set(0, -0.5, 0);
+        lanternPivot.localToWorld(_vecB);
+        lanternLight.position.copy(_vecB);
+        const lFlicker = 0.92 + 0.08 * Math.sin(t * 6.5) * Math.cos(t * 4.1);
+        lanternLight.intensity = currentMood.lanternBase * lFlicker;
+        lanternGlowMat.emissiveIntensity = (0.7 + currentMood.lanternBase * 0.12) * lFlicker;
+      }
+
+      // --- 4. Crackling Campfire Flames, Embers & Ancient Beacon Crystal ---
+      const fireFlicker = 0.86 + 0.14 * Math.sin(t * 11.2) + 0.08 * Math.cos(t * 17.7);
+      campfireLight.intensity = currentMood.campfireBase * fireFlicker;
+      for (let i = 0; i < flameCones.length; i++) {
+        const fc = flameCones[i];
+        const f = Math.sin(t * 10.5 + fc.phase);
+        const f2 = Math.cos(t * 14.3 + fc.phase * 1.7);
+        fc.mesh.scale.set(0.88 + f * 0.14, 0.82 + f2 * 0.24, 0.88 - f * 0.12);
+        fc.mesh.position.y = fc.baseY + f2 * 0.05;
+        fc.mesh.rotation.y = t * 1.5 + fc.phase;
+      }
+
+      for (let i = 0; i < EMBER_COUNT; i++) {
+        const e = campEmbers[i];
+        const u = (e.phase + t * e.speed) % 1.0;
+        const ang = e.angle + u * 4.5;
+        const rad = e.radius * (0.4 + u * 1.1);
+        _dummy.position.set(
+          campfireCenter.x + Math.cos(ang) * rad,
+          campfireCenter.y + 0.35 + u * e.height,
+          campfireCenter.z + Math.sin(ang) * rad
+        );
+        const sc = Math.sin(u * Math.PI) * (0.75 + 0.35 * currentMood.fireflyAlpha);
+        _dummy.rotation.set(t * 3, ang, 0);
+        _dummy.scale.setScalar(sc);
+        _dummy.updateMatrix();
+        campEmberInstanced.setMatrixAt(i, _dummy.matrix);
+      }
+      campEmberInstanced.instanceMatrix.needsUpdate = true;
+
+      if (beaconCrystal) {
+        beaconCrystal.rotation.y = t * 0.78;
+        beaconCrystal.position.y = 2.68 + Math.sin(t * 1.9) * 0.18;
+        beaconRing.rotation.z = -t * 0.95;
+        beaconRing.rotation.x = Math.PI * 0.42 + Math.sin(t * 1.1) * 0.2;
+        beaconRing.position.y = beaconCrystal.position.y;
+        const cPulse = 0.88 + 0.16 * Math.sin(t * 2.8);
+        crystalLight.intensity = currentMood.crystalBase * cPulse;
+        crystalMat.emissiveIntensity = (1.1 + currentMood.crystalBase * 0.08) * cPulse;
+      }
+
+      // --- 5. Drifting Clouds, Gliding Seabirds & Pulsing Fireflies ---
+      for (let i = 0; i < clouds.length; i++) {
+        const c = clouds[i];
+        const a = c.startAng + t * c.speed;
+        c.group.position.set(
+          Math.cos(a) * c.orbitR,
+          c.y + Math.sin(t * 0.45 + c.bobPhase) * 0.42,
+          Math.sin(a) * c.orbitR
+        );
+        c.group.rotation.y = -a;
+      }
+
+      for (let i = 0; i < birds.length; i++) {
+        const b = birds[i];
+        const a = b.phase + t * b.speed;
+        const x = b.cx + Math.cos(a) * b.rx;
+        const z = b.cz + Math.sin(a) * b.rz;
+        const y = b.baseY + Math.sin(a * 2.0) * 1.15;
+        const dx = -Math.sin(a) * b.rx * b.speed;
+        const dz = Math.cos(a) * b.rz * b.speed;
+
+        b.group.position.set(x, y, z);
+        b.group.rotation.y = Math.atan2(dx, dz);
+        b.group.rotation.z = (b.speed > 0 ? -0.18 : 0.18) + Math.sin(a * 2.0) * 0.08;
+
+        // Smooth glide with periodic rhythmic wing flaps
+        const flapCycle = Math.sin(t * 0.85 + b.phase);
+        const flapAmp = flapCycle > -0.15 ? 0.52 : 0.08;
+        const flap = Math.sin(t * b.flapSpeed + b.phase) * flapAmp;
+        b.leftPivot.rotation.z = flap;
+        b.rightPivot.rotation.z = -flap;
+      }
+
+      if (currentMood.fireflyAlpha > 0.01) {
+        fireflyInstanced.visible = true;
+        for (let i = 0; i < FIREFLY_COUNT; i++) {
+          const f = fireflies[i];
+          const x = f.bx + Math.sin(t * f.speed + f.phase) * f.rx;
+          const y = f.by + Math.sin(t * f.speed * 1.3 + f.phase * 2.0) * f.ry;
+          const z = f.bz + Math.cos(t * f.speed * 0.85 + f.phase) * f.rz;
+          const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * f.pulseSpeed + f.phase * 3.0));
+          _dummy.position.set(x, y, z);
+          _dummy.rotation.set(0, t, 0);
+          _dummy.scale.setScalar(pulse);
+          _dummy.updateMatrix();
+          fireflyInstanced.setMatrixAt(i, _dummy.matrix);
+        }
+        fireflyInstanced.instanceMatrix.needsUpdate = true;
+      } else {
+        fireflyInstanced.visible = false;
+      }
+
+      // --- 6. Volcano Eruption Sequence & Crater Magma Pulse ---
+      let shakeAmp = 0;
+      if (eruption.active) {
+        eruption.elapsed += dt;
+        const eT = eruption.elapsed;
+
+        // Intensity envelope: fast ramp (0..0.9s), roaring peak (0.9..6.4s), smooth settle (6.4..11.2s)
+        if (eT < 0.9) {
+          eruption.intensity = smoothstep(0.0, 0.9, eT);
+        } else if (eT < 6.4) {
+          eruption.intensity = 1.0 - 0.12 * Math.sin((eT - 0.9) * 2.6);
+        } else {
+          eruption.intensity = 1.0 - smoothstep(6.4, eruption.duration, eT);
+        }
+
+        // Expanding heated shockwave ring during first 1.6 seconds
+        if (eT < 1.6) {
+          const su = eT / 1.6;
+          const sc = 0.8 + su * 10.5;
+          shockwaveRing.scale.set(sc, sc, sc);
+          shockwaveRing.position.y = VOLCANO.lavaY + 2.4 + su * 2.2;
+          shockMat.opacity = (1.0 - su) * (1.0 - su) * 0.72;
+        } else {
+          shockMat.opacity = 0;
+        }
+
+        // Subtle camera micro-shake during ignition & peak rumbles
+        if (eT < 6.8) {
+          const burstShake = eT < 1.8 ? (1.0 - eT / 1.8) * 0.24 : 0.0;
+          shakeAmp = burstShake + eruption.intensity * 0.055;
+        }
+
+        // Continuous ash/smoke plumes and arcing lava bombs while active
+        if (eT < 6.8) {
+          eruption.smokeAcc += dt * (11.0 * eruption.intensity);
+          while (eruption.smokeAcc >= 1.0) {
+            eruption.smokeAcc -= 1.0;
+            spawnSmoke(false);
+          }
+
+          eruption.bombAcc += dt * (7.2 * eruption.intensity);
+          while (eruption.bombAcc >= 1.0) {
+            eruption.bombAcc -= 1.0;
+            spawnLavaBomb(false);
+          }
+        }
+
+        if (eT >= eruption.duration) {
+          eruption.active = false;
+          eruption.intensity = 0;
+          shockMat.opacity = 0;
+          eruptBtn.classList.remove('erupting');
+        }
+      } else {
+        // Gentle calm volcanic wisp every ~1.2 seconds
+        eruption.smokeAcc += dt * 0.7;
+        if (eruption.smokeAcc >= 1.0) {
+          eruption.smokeAcc -= 1.0;
+          const p = smokeParticles[smokeCursor];
+          smokeCursor = (smokeCursor + 1) % SMOKE_POOL;
+          p.active = true;
+          p.age = 0;
+          p.life = 4.0;
+          p.x = VOLCANO.x + (Math.random() - 0.5) * 1.4;
+          p.y = VOLCANO.lavaY + 1.0;
+          p.z = VOLCANO.z + (Math.random() - 0.5) * 1.4;
+          p.vx = 0.45 + (Math.random() - 0.5) * 0.35;
+          p.vy = 1.15 + Math.random() * 0.55;
+          p.vz = -0.22 + (Math.random() - 0.5) * 0.35;
+          p.scale = 0.42 + Math.random() * 0.35;
+          p.rx = Math.random() * 3;
+          p.ry = Math.random() * 3;
+        }
+      }
+
+      const magmaPulse = 0.9 + 0.14 * Math.sin(t * 3.1) + 0.08 * Math.sin(t * 7.4);
+      const eruptBoost = eruption.intensity;
+      lavaUniforms.uIntensity.value = 0.85 * magmaPulse + eruptBoost * 1.9;
+      lavaPool.position.y = VOLCANO.lavaY + eruptBoost * 0.52;
+      volcanoLight.intensity = currentMood.volcanoBase * magmaPulse + eruptBoost * 98.0 * (0.85 + 0.2 * Math.sin(t * 16.0));
+      skyUniforms.uEruptionGlow.value = eruptBoost * 0.85;
+
+      // Update Ash / Smoke Plumes
+      let smokeDirty = false;
+      for (let i = 0; i < SMOKE_POOL; i++) {
+        const p = smokeParticles[i];
+        if (!p.active) continue;
+        smokeDirty = true;
+        p.age += dt;
+        if (p.age >= p.life) {
+          p.active = false;
+          _dummy.scale.setScalar(0);
+          _dummy.updateMatrix();
+          smokeInst.setMatrixAt(i, _dummy.matrix);
+          continue;
+        }
+        const u = p.age / p.life;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.z += p.vz * dt;
+        p.vy *= 1.0 - dt * 0.38;
+        p.vx += dt * 0.22; // Wind carry
+
+        const grow = p.scale * (0.65 + u * 2.35) * smoothstep(1.0, 0.72, u);
+        _dummy.position.set(p.x, p.y, p.z);
+        _dummy.rotation.set(p.rx + u * 1.3, p.ry + u * 1.1, 0);
+        _dummy.scale.setScalar(grow);
+        _dummy.updateMatrix();
+        smokeInst.setMatrixAt(i, _dummy.matrix);
+
+        // Glow molten orange near crater, cool to dark volcanic ash higher up
+        const heat = (1.0 - smoothstep(0.0, 0.42, u)) * (0.25 + 0.75 * eruptBoost);
+        _colA.copy(_colAsh).lerp(_colFire, heat);
+        smokeInst.setColorAt(i, _colA);
+      }
+      if (smokeDirty) {
+        smokeInst.instanceMatrix.needsUpdate = true;
+        if (smokeInst.instanceColor) smokeInst.instanceColor.needsUpdate = true;
+      }
+
+      // Update Glowing Arcing Lava Bombs
+      let bombDirty = false;
+      for (let i = 0; i < BOMB_POOL; i++) {
+        const p = bombParticles[i];
+        if (!p.active) continue;
+        bombDirty = true;
+        p.age += dt;
+        p.vy -= 14.2 * dt; // Gravity
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.z += p.vz * dt;
+        p.rx += dt * 4.5;
+        p.ry += dt * 3.8;
+
+        // Spawn fiery ember trail sparks along ballistic arc
+        p.trailTimer += dt;
+        if (p.trailTimer > 0.038) {
+          p.trailTimer = 0;
+          spawnTrail(p.x, p.y, p.z);
+        }
+
+        const groundY = getTerrainHeight(p.x, p.z);
+        if (p.y <= 0.05 && groundY < 0.05) {
+          // Splashed into the ocean or lagoon -> burst of steam puffs!
+          spawnOceanSteam(p.x, p.z);
+          p.active = false;
+          _dummy.scale.setScalar(0);
+          _dummy.updateMatrix();
+          bombInst.setMatrixAt(i, _dummy.matrix);
+          continue;
+        }
+        if (p.y <= groundY + 0.1 || p.age >= p.life) {
+          // Struck volcanic slope -> scatter tiny sparks
+          spawnTrail(p.x, p.y + 0.15, p.z);
+          spawnTrail(p.x, p.y + 0.2, p.z);
+          p.active = false;
+          _dummy.scale.setScalar(0);
+          _dummy.updateMatrix();
+          bombInst.setMatrixAt(i, _dummy.matrix);
+          continue;
+        }
+
+        _dummy.position.set(p.x, p.y, p.z);
+        _dummy.rotation.set(p.rx, p.ry, 0);
+        _dummy.scale.setScalar(p.scale);
+        _dummy.updateMatrix();
+        bombInst.setMatrixAt(i, _dummy.matrix);
+      }
+      if (bombDirty) bombInst.instanceMatrix.needsUpdate = true;
+
+      // Update Fiery Ember Trails
+      let trailDirty = false;
+      for (let i = 0; i < TRAIL_POOL; i++) {
+        const p = trailParticles[i];
+        if (!p.active) continue;
+        trailDirty = true;
+        p.age += dt;
+        if (p.age >= p.life) {
+          p.active = false;
+          _dummy.scale.setScalar(0);
+          _dummy.updateMatrix();
+          trailInst.setMatrixAt(i, _dummy.matrix);
+          continue;
+        }
+        const u = p.age / p.life;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.z += p.vz * dt;
+        p.vy -= 2.5 * dt;
+        _dummy.position.set(p.x, p.y, p.z);
+        _dummy.rotation.set(t * 5, i, 0);
+        _dummy.scale.setScalar(p.scale * (1.0 - u));
+        _dummy.updateMatrix();
+        trailInst.setMatrixAt(i, _dummy.matrix);
+      }
+      if (trailDirty) trailInst.instanceMatrix.needsUpdate = true;
+
+      // Update Ocean Splash Steam Puffs
+      let steamDirty = false;
+      for (let i = 0; i < STEAM_POOL; i++) {
+        const p = steamParticles[i];
+        if (!p.active) continue;
+        steamDirty = true;
+        p.age += dt;
+        if (p.age >= p.life) {
+          p.active = false;
+          _dummy.scale.setScalar(0);
+          _dummy.updateMatrix();
+          steamInst.setMatrixAt(i, _dummy.matrix);
+          continue;
+        }
+        const u = p.age / p.life;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.z += p.vz * dt;
+        p.vy *= 1.0 - dt * 0.9;
+        const sc = p.scale * (0.6 + u * 1.9) * Math.sin(u * Math.PI);
+        _dummy.position.set(p.x, p.y, p.z);
+        _dummy.rotation.set(u * 2.0, i, 0);
+        _dummy.scale.setScalar(sc);
+        _dummy.updateMatrix();
+        steamInst.setMatrixAt(i, _dummy.matrix);
+      }
+      if (steamDirty) steamInst.instanceMatrix.needsUpdate = true;
+
+      // --- 7. Render with Non-Intrusive Camera Micro-Shake ---
+      if (shakeAmp > 0.001) {
+        _shakeOffset.set(
+          Math.sin(t * 47.0) * shakeAmp,
+          Math.cos(t * 53.0) * shakeAmp * 0.8,
+          Math.sin(t * 39.0 + 1.3) * shakeAmp
+        );
+        camera.position.add(_shakeOffset);
+        renderer.render(scene, camera);
+        camera.position.sub(_shakeOffset);
+      } else {
+        renderer.render(scene, camera);
+      }
+    }
+
+    // Mark scene ready & fade out loading screen cleanly
+    window.__ISLAND_READY__ = true;
+    updateMoodInterpolation(0);
+    animate();
+
+    requestAnimationFrame(() => {
+      const overlay = document.getElementById('status-overlay');
+      if (overlay) overlay.classList.add('hidden');
+    });
+  </script>
+</body>
+</html>
